@@ -1,0 +1,277 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "thaumaturge:block/jar_side",
+    "side": "thaumaturge:block/jar_side",
+    "top": "thaumaturge:block/jar_top",
+    "bottom": "thaumaturge:block/jar_bottom",
+    "s0": "automagia:block/sensor_brain_s0"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        12,
+        13
+      ],
+      "faces": {
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        12,
+        4
+      ],
+      "to": [
+        12,
+        14,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#s0",
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#s0",
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ]
+        },
+        "north": {
+          "texture": "#s0",
+          "uv": [
+            0,
+            8,
+            8,
+            10
+          ]
+        },
+        "south": {
+          "texture": "#s0",
+          "uv": [
+            8,
+            8,
+            16,
+            10
+          ]
+        },
+        "east": {
+          "texture": "#s0",
+          "uv": [
+            0,
+            10,
+            8,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#s0",
+          "uv": [
+            8,
+            10,
+            16,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        14,
+        7
+      ],
+      "to": [
+        9,
+        15,
+        9
+      ],
+      "faces": {
+        "up": {
+          "texture": "#s0",
+          "uv": [
+            0,
+            12,
+            2,
+            14
+          ]
+        },
+        "north": {
+          "texture": "#s0",
+          "uv": [
+            2,
+            12,
+            4,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#s0",
+          "uv": [
+            4,
+            12,
+            6,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#s0",
+          "uv": [
+            6,
+            12,
+            8,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#s0",
+          "uv": [
+            8,
+            12,
+            10,
+            13
+          ]
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "translation": [
+        0,
+        0.75,
+        -0.5
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_lefthand": {
+      "translation": [
+        0,
+        0.75,
+        -0.5
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_righthand": {
+      "translation": [
+        0,
+        2.25,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_lefthand": {
+      "translation": [
+        0,
+        2.25,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        0.5,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "gui": {
+      "rotation": [
+        25,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        1.75,
+        0
+      ],
+      "scale": [
+        0.7,
+        0.7,
+        0.7
+      ]
+    },
+    "head": {
+      "translation": [
+        0,
+        2.25,
+        0.75
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.625,
+        0.625,
+        0.625
+      ]
+    }
+  }
+}

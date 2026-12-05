@@ -35,6 +35,7 @@ public final class Experience {
 
     public static void register(RegisterDataMapTypesEvent event) {
         event.register(DRAIN);
+        Concentrate.register(event);
     }
 
     public static int drainOf(ItemStack stack) {

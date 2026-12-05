@@ -1,0 +1,51 @@
+{
+  "category": "automagia:automagy",
+  "name": "research.automagia.greater_requisition_tome.title",
+  "parents": [
+    "automagia:inventarium_delivery",
+    "automagia:golem_workbench"
+  ],
+  "column": 10,
+  "row": 8,
+  "icons": [
+    "automagia:greater_requisition_tome"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.greater_requisition_tome.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:golemancy",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:golemancy",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.greater_requisition_tome.stage_1",
+      "recipes": [
+        "automagia:infusion/greater_requisition_tome"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:fabrico",
+      "amount": 3
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}

@@ -1,0 +1,51 @@
+{
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 32
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 8
+    }
+  ],
+  "catalyst": {
+    "item": "automagia:crystal_brain_terra"
+  },
+  "components": [
+    {
+      "item": "minecraft:echo_shard"
+    },
+    {
+      "item": "automagia:deep_rune"
+    },
+    {
+      "item": "minecraft:sculk_catalyst"
+    },
+    {
+      "item": "automagia:deep_rune"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "automagia:deep_rune"
+    }
+  ],
+  "instability": 5,
+  "research": {
+    "entry": "automagia:deepmind"
+  },
+  "result": {
+    "id": "automagia:deepmind"
+  }
+}

@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 
 
 /**
@@ -20,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * it there, click it with an empty hand to erase it, scroll over it to change its quantity. Shift-click an item in
  * your inventory to write it in the first free place. A button toggles partial matching.
  */
+@IPNPlayerSideOnly
 public class RunicListMenu extends AbstractContainerMenu {
     public static final int TOGGLE_PARTIAL = 100;
     private final Player player;
@@ -77,6 +79,9 @@ public class RunicListMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType input, Player player) {
+        if (input == ClickType.SWAP && (button == 40 || Inventory.isHotbarSlot(button)) && player.getInventory().getItem(button) == held()) {
+            return;
+        }
         if (slotId >= 0 && slotId < RunicList.SIZE) {
             if (input == ClickType.PICKUP || input == ClickType.QUICK_MOVE) {
                 ItemStack carried = getCarried();
@@ -137,9 +142,14 @@ public class RunicListMenu extends AbstractContainerMenu {
     }
 
     /** A place on the list: shows a copy, takes nothing, gives nothing. */
-    private static class Ghost extends Slot {
+    public static final class Ghost extends MachineSlot {
         Ghost(Container container, int index, int x, int y) {
             super(container, index, x, y);
+        }
+
+        @Override
+        public boolean virtual() {
+            return true;
         }
 
         @Override
@@ -153,10 +163,15 @@ public class RunicListMenu extends AbstractContainerMenu {
         }
     }
 
-    /** The hotbar slot holding the list being written: it stays put while the menu is open. */
-    private static class Locked extends Slot {
-        Locked(Container container, int index, int x, int y) {
+    /** The hotbar slot holding what opened the menu: it stays put while the menu is open. */
+    public static final class Locked extends MachineSlot {
+        public Locked(Container container, int index, int x, int y) {
             super(container, index, x, y);
+        }
+
+        @Override
+        public boolean virtual() {
+            return true;
         }
 
         @Override

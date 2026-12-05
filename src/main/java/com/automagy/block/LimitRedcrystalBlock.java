@@ -1,13 +1,9 @@
 package com.automagy.block;
 
-import com.leclowndu93150.thaumaturge.api.casters.IInteractWithCaster;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,7 +14,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * Redcrystal with a strength setting (LIMIT, 1-15), stepped up with a wand and down with sneak + wand.
  * {@link Dim} caps what it gives out at LIMIT; {@link Dense} gives out nothing below LIMIT.
  */
-public abstract class LimitRedcrystalBlock extends RedcrystalBlock implements IInteractWithCaster {
+public abstract class LimitRedcrystalBlock extends RedcrystalBlock {
     public static final IntegerProperty LIMIT = IntegerProperty.create("limit", 1, 15);
 
     protected LimitRedcrystalBlock(Properties properties) {
@@ -29,8 +25,7 @@ public abstract class LimitRedcrystalBlock extends RedcrystalBlock implements II
     protected abstract String messageKey();
 
     @Override
-    public boolean onCasterRightClick(Level level, ItemStack stack, Player player, BlockPos pos, Direction side, InteractionHand hand) {
-        BlockState state = level.getBlockState(pos);
+    protected boolean centerClick(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide()) {
             int limit = Math.floorMod(state.getValue(LIMIT) - 1 + (player.isSecondaryUseActive() ? -1 : 1), 15) + 1;
             BlockState now = state.setValue(LIMIT, limit);

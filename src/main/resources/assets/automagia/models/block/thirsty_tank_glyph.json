@@ -1,6 +1,7 @@
 {
   "textures": {
-    "mark": "automagia:block/thirsty_tank_glyph"
+    "mark": "automagia:block/thirsty_tank_glyph",
+    "particle": "#mark"
   },
   "elements": [
     {

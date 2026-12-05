@@ -16,6 +16,7 @@ import com.automagy.xp.SoulStoneBlock;
 import com.automagy.xp.SoulStoneBlockEntity;
 import com.mojang.serialization.Codec;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -64,7 +65,11 @@ import com.automagy.item.TallyLensItem;
 import com.automagy.menu.RunicListMenu;
 import com.automagy.boiler.BoilerBlock;
 import com.automagy.boiler.BoilerBlockEntity;
+import com.automagy.golem.CongregatrixBlock;
+import com.automagy.golem.CongregatrixBlockEntity;
 import com.automagy.golem.EntityEyeItem;
+import com.automagy.golem.OverseerBlock;
+import com.automagy.golem.OverseerBlockEntity;
 import com.automagy.golem.EntitySignalBlock;
 import com.automagy.golem.EntitySignalBlockEntity;
 import com.automagy.golem.EntityWatch;
@@ -97,6 +102,7 @@ import com.automagy.block.HungryMawBlock;
 import com.automagy.block.HungryMawBlockEntity;
 import com.automagy.block.InversionTorchBlock;
 import com.automagy.block.LimitRedcrystalBlock;
+import com.automagy.block.MemoryRedcrystalBlock;
 import com.automagy.block.MercurialRedcrystalBlock;
 import com.automagy.block.MercurialRedcrystalBlockEntity;
 import com.automagy.block.RedcrystalBlock;
@@ -196,6 +202,8 @@ public final class AMRegistry {
             AMRegistry::redcrystal);
     public static final DeferredBlock<ResonatingRedcrystalBlock> REDCRYSTAL_RES = block("redcrystal_res", ResonatingRedcrystalBlock::new,
             AMRegistry::redcrystal);
+    public static final DeferredBlock<MemoryRedcrystalBlock> REDCRYSTAL_MEMORY = block("memory_redcrystal", MemoryRedcrystalBlock::new,
+            AMRegistry::redcrystal);
     public static final DeferredBlock<MercurialRedcrystalBlock> REDCRYSTAL_MERC = blockP("redcrystal_merc",
             MercurialRedcrystalBlock::new, AMRegistry::redcrystal);
     public static final DeferredItem<MercurialRedcrystalItem> REDCRYSTAL_MERC_ITEM = tabbed(ITEMS.registerItem("redcrystal_merc",
@@ -249,6 +257,13 @@ public final class AMRegistry {
     public static final DeferredItem<AvaricePearlItem> MISERS_PEARL = tabbed(ITEMS.registerItem("misers_pearl",
             p -> new AvaricePearlItem(true, p.stacksTo(16).rarity(Rarity.UNCOMMON))));
     public static final DeferredItem<Item> SHATTERED_AVARICE_PEARL = simple("shattered_avarice_pearl");
+    /** Mercatus amalgam: quicksilver steeped in greed. Pech and eager chests prize it; eaten, it brings luck and a lurch. */
+    public static final DeferredItem<Item> MERCATUS_AMALGAM = tabbed(ITEMS.registerItem("mercatus_amalgam", p -> new Item(p
+            .rarity(Rarity.UNCOMMON)
+            .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.1f).alwaysEdible().fast()
+                    .effect(() -> new MobEffectInstance(MobEffects.LUCK, 1200), 1.0f)
+                    .effect(() -> new MobEffectInstance(MobEffects.CONFUSION, 160), 1.0f)
+                    .build()))));
     public static final DeferredHolder<EntityType<?>, EntityType<AvaricePearlEntity>> AVARICE_PEARL_ENTITY = ENTITIES.register("avarice_pearl",
             () -> EntityType.Builder.<AvaricePearlEntity>of(AvaricePearlEntity::new, MobCategory.MISC).sized(0.25f, 0.25f)
                     .clientTrackingRange(4).updateInterval(10).build("avarice_pearl"));
@@ -348,6 +363,19 @@ public final class AMRegistry {
             () -> BlockEntityType.Builder.of(GolemWorkbenchBlockEntity::new, GOLEM_WORKBENCH.get()).build(null));
     public static final DeferredHolder<MenuType<?>, MenuType<GolemWorkbenchMenu>> GOLEM_WORKBENCH_MENU = MENUS.register("golem_workbench",
             () -> IMenuTypeExtension.create(GolemWorkbenchMenu::new));
+    public static final DeferredBlock<OverseerBlock> OVERSEER = block("overseer", OverseerBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OverseerBlockEntity>> OVERSEER_BE = BLOCK_ENTITIES.register("overseer",
+            () -> BlockEntityType.Builder.of(OverseerBlockEntity::new, OVERSEER.get()).build(null));
+    public static final DeferredHolder<MenuType<?>, MenuType<com.automagy.golem.OverseerMenu>> OVERSEER_MENU = MENUS.register("overseer",
+            () -> IMenuTypeExtension.create(com.automagy.golem.OverseerMenu::new));
+    public static final DeferredItem<Item> BRASS_RANGE_FOCUS = simple("brass_range_focus");
+    public static final DeferredItem<Item> THAUMIUM_RANGE_FOCUS = simple("thaumium_range_focus");
+    public static final DeferredItem<Item> VOID_RANGE_FOCUS = simple("void_range_focus");
+    public static final DeferredBlock<CongregatrixBlock> CONGREGATRIX = block("congregatrix", CongregatrixBlock::new,
+            p -> p.mapColor(MapColor.STONE).strength(2f).sound(SoundType.STONE).noOcclusion().pushReaction(PushReaction.BLOCK));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CongregatrixBlockEntity>> CONGREGATRIX_BE = BLOCK_ENTITIES.register("congregatrix",
+            () -> BlockEntityType.Builder.of(CongregatrixBlockEntity::new, CONGREGATRIX.get()).build(null));
     /** Workbench upgrades, one per primal; what each does is the item data map automagia:workbench_upgrade. */
     public static final List<DeferredItem<Item>> WORKBENCH_UPGRADES = Stream.of("aer", "ignis", "aqua", "terra", "ordo", "perditio")
             .map(a -> simple("workbench_upgrade_" + a)).toList();
@@ -388,6 +416,12 @@ public final class AMRegistry {
             p -> p.mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RequisitionTomeBlockEntity>> REQUISITION_TOME_BE = BLOCK_ENTITIES.register("requisition_tome",
             () -> BlockEntityType.Builder.of(RequisitionTomeBlockEntity::new, REQUISITION_TOME.get()).build(null));
+    public static final DeferredBlock<com.automagy.archive.GreaterRequisitionTomeBlock> GREATER_REQUISITION_TOME = block("greater_requisition_tome", com.automagy.archive.GreaterRequisitionTomeBlock::new,
+            p -> p.mapColor(MapColor.WOOD).strength(2f).sound(SoundType.WOOD).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.automagy.archive.GreaterRequisitionTomeBlockEntity>> GREATER_REQUISITION_TOME_BE = BLOCK_ENTITIES.register("greater_requisition_tome",
+            () -> BlockEntityType.Builder.of(com.automagy.archive.GreaterRequisitionTomeBlockEntity::new, GREATER_REQUISITION_TOME.get()).build(null));
+    public static final DeferredHolder<MenuType<?>, MenuType<com.automagy.archive.GreaterTomeMenu>> GREATER_TOME_MENU = MENUS.register("greater_tome",
+            () -> IMenuTypeExtension.create(com.automagy.archive.GreaterTomeMenu::new));
     public static final DeferredBlock<DispersingMirrorBlock> DISPERSING_MIRROR = block("dispersing_mirror", DispersingMirrorBlock::new,
             p -> p.mapColor(MapColor.METAL).strength(1.0f).sound(SoundType.GLASS).noOcclusion());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DispersingMirrorBlockEntity>> DISPERSING_MIRROR_BE = BLOCK_ENTITIES.register("dispersing_mirror",
@@ -427,6 +461,30 @@ public final class AMRegistry {
             p -> p.mapColor(MapColor.COLOR_RED).strength(3f, 1200f).sound(SoundType.GLASS).lightLevel(s -> 9).requiresCorrectToolForDrops());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NethermindBlockEntity>> NETHERMIND_BE = BLOCK_ENTITIES.register("nethermind",
             () -> BlockEntityType.Builder.of(NethermindBlockEntity::new, NETHERMIND.get()).build(null));
+    /**
+     * The Nethermind's sister Minds (see {@link com.automagy.nether.MindDefinition}), each with its own runes: rune
+     * "" is the plain rune, the rest are keyed. A Mind for another mod's world is always registered, but shows in the
+     * creative tab, and has recipes and data, only while that mod is installed.
+     */
+    public static final Map<String, DeferredBlock<NethermindBlock>> MINDS = new LinkedHashMap<>();
+    /** The mod each Mind needs, "" for none. */
+    public static final Map<String, String> MIND_MODS = new LinkedHashMap<>();
+    public static final Map<String, Map<String, DeferredBlock<Block>>> MIND_RUNES = new LinkedHashMap<>();
+    private static final Map<Supplier<? extends Item>, String> TAB_NEEDS_MOD = new HashMap<>();
+
+    static {
+        mind("tidemind", "tide_rune", "", MapColor.COLOR_CYAN, List.of("", "sea", "rock", "celerity", "guardian", "fish"));
+        mind("deepmind", "deep_rune", "", MapColor.DEEPSLATE, List.of("", "rock", "sculk", "celerity", "silverfish", "spider"));
+        mind("endmind", "end_rune", "", MapColor.SAND, List.of("", "rock", "purpur", "celerity", "enderman", "shulker"));
+        mind("duskmind", "dusk_rune", "twilightforest", MapColor.COLOR_GREEN, List.of("", "rock", "beast"));
+        mind("undermind", "under_rune", "undergarden", MapColor.COLOR_GRAY, List.of("", "rock", "beast"));
+        mind("stellarmind", "stellar_rune", "aerialhell", MapColor.COLOR_LIGHT_BLUE, List.of("", "rock", "beast"));
+        mind("skymind", "sky_rune", "aether", MapColor.QUARTZ, List.of("", "rock", "beast"));
+    }
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NethermindBlockEntity>> MIND_BE = BLOCK_ENTITIES.register("mind",
+            () -> BlockEntityType.Builder.of(NethermindBlockEntity::new, MINDS.values().stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+
     public static final DeferredBlock<SirenLureBlock> SIREN_LURE = block("siren_lure", SirenLureBlock::new,
             p -> p.mapColor(MapColor.COLOR_BLACK).strength(20f, 1200f).sound(SoundType.STONE).lightLevel(s -> 5).requiresCorrectToolForDrops());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SirenLureBlockEntity>> SIREN_LURE_BE = BLOCK_ENTITIES.register("siren_lure",
@@ -454,6 +512,25 @@ public final class AMRegistry {
     public static final DeferredItem<ConcentratePhialItem> CONCENTRATE_PHIAL = tabbed(ITEMS.registerItem("concentrate_phial",
             p -> new ConcentratePhialItem(p.stacksTo(16).rarity(Rarity.UNCOMMON))));
 
+    /** Concentrate as a fluid: what pipes carry out of a concentrate jar, with no block or bucket of its own. */
+    public static final DeferredHolder<FluidType, FluidType> CONCENTRATE_TYPE = FLUID_TYPES.register("concentrate",
+            () -> new FluidType(FluidType.Properties.create().descriptionId("fluid_type.automagia.concentrate").density(800)
+                    .viscosity(1500).lightLevel(6).rarity(Rarity.UNCOMMON)));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> CONCENTRATE = FLUIDS.register("concentrate",
+            () -> new BaseFlowingFluid.Source(concentrate()));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> CONCENTRATE_FLOWING = FLUIDS.register("flowing_concentrate",
+            () -> new BaseFlowingFluid.Flowing(concentrate()));
+    public static final DeferredBlock<com.automagy.xp.MendingFontBlock> MENDING_FONT = block("mending_font",
+            com.automagy.xp.MendingFontBlock::new, p -> p.mapColor(MapColor.COLOR_LIGHT_GREEN).strength(2f, 6f)
+                    .sound(SoundType.STONE).lightLevel(s -> 5).requiresCorrectToolForDrops());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.automagy.xp.MendingFontBlockEntity>> MENDING_FONT_BE =
+            BLOCK_ENTITIES.register("mending_font", () -> BlockEntityType.Builder.of(com.automagy.xp.MendingFontBlockEntity::new, MENDING_FONT.get()).build(null));
+    public static final DeferredBlock<com.automagy.golem.SensorBrainBlock> SENSOR_BRAIN = block("sensor_brain",
+            com.automagy.golem.SensorBrainBlock::new, p -> p.mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.3f)
+                    .sound(SoundType.GLASS).lightLevel(s -> 3).noOcclusion());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.automagy.golem.SensorBrainBlockEntity>> SENSOR_BRAIN_BE =
+            BLOCK_ENTITIES.register("sensor_brain", () -> BlockEntityType.Builder.of(com.automagy.golem.SensorBrainBlockEntity::new, SENSOR_BRAIN.get()).build(null));
+
     private static Map<String, DeferredBlock<Block>> runes() {
         Map<String, DeferredBlock<Block>> out = new LinkedHashMap<>();
         for (String r : RUNE_NAMES) {
@@ -461,6 +538,10 @@ public final class AMRegistry {
                     p -> p.mapColor(MapColor.COLOR_BLACK).strength(25f, 1200f).sound(SoundType.STONE).requiresCorrectToolForDrops()));
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    private static BaseFlowingFluid.Properties concentrate() {
+        return new BaseFlowingFluid.Properties(CONCENTRATE_TYPE, CONCENTRATE, CONCENTRATE_FLOWING);
     }
 
     private static BaseFlowingFluid.Properties soup() {
@@ -471,7 +552,12 @@ public final class AMRegistry {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.automagia"))
             .icon(() -> new ItemStack(HUNGRY_MAW.get()))
-            .displayItems((params, out) -> TAB_ITEMS.forEach(i -> out.accept(i.get())))
+            .displayItems((params, out) -> TAB_ITEMS.forEach(i -> {
+                String mod = TAB_NEEDS_MOD.get(i);
+                if (mod == null || net.neoforged.fml.ModList.get().isLoaded(mod)) {
+                    out.accept(i.get());
+                }
+            }))
             .build());
 
     private AMRegistry() {
@@ -506,6 +592,26 @@ public final class AMRegistry {
 
     private static DeferredItem<TallyLensItem> lens(String name, TallyBoxBlock.Lens lens) {
         return tabbed(ITEMS.registerItem(name, p -> new TallyLensItem(lens, p)));
+    }
+
+    private static void mind(String name, String runePrefix, String mod, MapColor color, List<String> runeNames) {
+        MIND_MODS.put(name, mod);
+        MINDS.put(name, needsMod(mod, block(name, NethermindBlock::new,
+                p -> p.mapColor(color).strength(3f, 1200f).sound(SoundType.GLASS).lightLevel(s -> 9).requiresCorrectToolForDrops())));
+        Map<String, DeferredBlock<Block>> runes = new LinkedHashMap<>();
+        for (String r : runeNames) {
+            runes.put(r, needsMod(mod, block(r.isEmpty() ? runePrefix : runePrefix + "_" + r, Block::new,
+                    p -> p.mapColor(color).strength(3f, 9f).sound(SoundType.STONE).requiresCorrectToolForDrops())));
+        }
+        MIND_RUNES.put(name, Collections.unmodifiableMap(runes));
+    }
+
+    /** Marks the block just made by {@link #block} as shown in the creative tab only while {@code mod} is loaded. */
+    private static <B extends Block> DeferredBlock<B> needsMod(String mod, DeferredBlock<B> block) {
+        if (!mod.isEmpty()) {
+            TAB_NEEDS_MOD.put(TAB_ITEMS.get(TAB_ITEMS.size() - 1), mod);
+        }
+        return block;
     }
 
     private static <I extends Item> DeferredItem<I> tabbed(DeferredItem<I> item) {

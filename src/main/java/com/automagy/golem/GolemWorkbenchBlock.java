@@ -30,6 +30,12 @@ import org.jetbrains.annotations.Nullable;
  * the plate of the upgrade on it.
  */
 public class GolemWorkbenchBlock extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     public static final Map<Direction, EnumProperty<Plate>> PLATES = Map.of(
             Direction.NORTH, EnumProperty.create("north", Plate.class),
             Direction.EAST, EnumProperty.create("east", Plate.class),

@@ -24,6 +24,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** A block whose block entity a wand links to an Inventarium core. {@link Facing} ones face the block they work on. */
 public abstract class ArchiveNodeBlock<T extends ArchiveNodeBlockEntity> extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     private final Supplier<BlockEntityType<T>> type;
     private final @Nullable BlockEntityTicker<T> ticker;
 

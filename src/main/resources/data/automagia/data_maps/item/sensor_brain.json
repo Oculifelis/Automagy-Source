@@ -1,0 +1,40 @@
+{
+  "values": {
+    "automagia:crystal_brain_aer": {
+      "radius": 8,
+      "max": 15,
+      "interval": 20,
+      "step": 1
+    },
+    "automagia:crystal_brain_ignis": {
+      "radius": 0,
+      "max": 500,
+      "interval": 20,
+      "step": 25
+    },
+    "automagia:crystal_brain_aqua": {
+      "radius": 1,
+      "max": 250,
+      "interval": 20,
+      "step": 10
+    },
+    "automagia:crystal_brain_terra": {
+      "radius": 1,
+      "max": 1728,
+      "interval": 20,
+      "step": 64
+    },
+    "automagia:crystal_brain_ordo": {
+      "radius": 8,
+      "max": 10,
+      "interval": 20,
+      "step": 1
+    },
+    "automagia:crystal_brain_perditio": {
+      "radius": 0,
+      "max": 250,
+      "interval": 20,
+      "step": 10
+    }
+  }
+}

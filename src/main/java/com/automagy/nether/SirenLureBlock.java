@@ -19,6 +19,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** The Siren's Lure block; a wand switches it on and off. */
 public class SirenLureBlock extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     public SirenLureBlock(Properties properties) {
         super(properties);
     }

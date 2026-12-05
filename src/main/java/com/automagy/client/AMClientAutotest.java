@@ -26,7 +26,7 @@ import org.slf4j.Logger;
  * "amtest", sets amber blocks before a striped wall and both hourglasses beside them, turns the glasses with
  * redstone and screenshots the turn (every tick) and the sand draining over 15 s; device chests are shot close at the
  * lid seam with the old chest textures (resource pack amtest_before) and again without them; opens a filled golem's
- * workbench for one screen shot; logs "AMTEST"
+ * workbench for one screen shot; then {@link AMGuiTest} tries the other screens and blocks; logs "AMTEST"
  * lines and stops the client.
  */
 @EventBusSubscriber(modid = Automagy.MODID, value = Dist.CLIENT)
@@ -34,7 +34,7 @@ public final class AMClientAutotest {
     private static final String MODE = System.getProperty("automagia.autotest");
     private static final Logger LOG = LogUtils.getLogger();
     private static final String WORLD = "amtest";
-    private static final long TIMEOUT_NANOS = 4L * 60L * 1_000_000_000L;
+    private static final long TIMEOUT_NANOS = 14L * 60L * 1_000_000_000L;
 
     private static boolean titleSeen;
     private static boolean creating;
@@ -63,9 +63,25 @@ public final class AMClientAutotest {
             return;
         }
         try {
+            mc.getToasts().clear(); // no toast over the screen shots
             step(mc);
         } catch (Throwable t) {
-            LOG.error("AMTEST step failed", t);
+            LOG.error("AMTEST FAIL step failed", t);
+        }
+    }
+
+    /** Heap use and the biggest classes, so a run that fills its memory says what filled it. */
+    private static void heapReport(String when) {
+        try {
+            String histogram = (String) java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(
+                    new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
+                    new Object[] {new String[0]}, new String[] {String[].class.getName()});
+            // the histogram collects garbage first, so what is used now is what is held
+            Runtime rt = Runtime.getRuntime();
+            LOG.info("AMTEST heap {} used {} MB max {} MB", when, (rt.totalMemory() - rt.freeMemory()) >> 20, rt.maxMemory() >> 20);
+            histogram.lines().filter(l -> !l.isBlank()).limit(27).forEach(l -> LOG.info("AMTEST heap {}", l));
+        } catch (Exception e) {
+            LOG.info("AMTEST heap {} report not available: {}", when, e.toString());
         }
     }
 
@@ -88,16 +104,19 @@ public final class AMClientAutotest {
             }
             if (!creating && mc.screen instanceof TitleScreen title && mc.getOverlay() == null) {
                 if (packWait == 0) {
+                    heapReport("before reload");
                     setBeforePack(mc, true);
                 }
                 if (++packWait < 40) {
                     return;
                 }
+                heapReport("after reload");
                 creating = true;
                 titleSeen = true;
                 titleAt = System.nanoTime();
                 LOG.info("AMTEST title");
                 mc.options.pauseOnLostFocus = false;
+                mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
                 mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(0.0);
                 mc.options.framerateLimit().set(30);
                 mc.options.renderDistance().set(4);
@@ -156,7 +175,11 @@ public final class AMClientAutotest {
             mc.options.hideGui = false;
         } else if (worldTicks == 600) {
             shot(mc, "workbench");
-        } else if (worldTicks == 610) {
+        } else if (worldTicks == 605) {
+            if (mc.screen != null) {
+                mc.player.closeContainer();
+            }
+        } else if (worldTicks >= 615 && AMGuiTest.tick(mc)) {
             LOG.info("AMTEST done");
             finish(mc);
         }
@@ -269,7 +292,7 @@ public final class AMClientAutotest {
         run(mc, java.util.List.of(tp));
     }
 
-    private static void run(Minecraft mc, java.util.List<String> commands) {
+    static void run(Minecraft mc, java.util.List<String> commands) {
         IntegratedServer server = mc.getSingleplayerServer();
         if (server == null) {
             LOG.error("AMTEST no integrated server");
@@ -283,7 +306,7 @@ public final class AMClientAutotest {
         });
     }
 
-    private static void shot(Minecraft mc, String view) {
+    static void shot(Minecraft mc, String view) {
         String name = "amtest_" + view + "_" + (System.currentTimeMillis() / 1000) + ".png";
         File file = new File(new File(mc.gameDirectory, "screenshots"), name);
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), msg -> LOG.info("AMTEST screenshot message: {}", msg.getString()));

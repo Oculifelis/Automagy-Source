@@ -37,14 +37,24 @@ public final class Automagy {
         SelfTest.register();
         LegacyIds.register();
         modBus.addListener(Automagy::capabilities);
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+            net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(AMRegistry.AVARICE_PEARL.get());
+            net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(AMRegistry.MISERS_PEARL.get());
+            com.automagy.compat.SlimyJoin.registerCutSides();
+        }));
+        modBus.addListener(com.automagy.compat.SortCompat::enqueue);
         modBus.addListener(Glyph::register);
         modBus.addListener(BoilerBlockEntity::registerDataMaps);
         modBus.addListener(WorkbenchUpgrade::register);
         modBus.addListener(ArchiveCapacity::register);
+        modBus.addListener(com.automagy.archive.TomeOrderCost::register);
         modBus.addListener(EnderDisjunction::register);
         modBus.addListener(CraftingKeyPayload::register);
         modBus.addListener(NetherRune::register);
+        modBus.addListener(com.automagy.nether.MindDefinition::register);
         modBus.addListener(Experience::register);
+        modBus.addListener(com.automagy.golem.SensorBrains::register);
+        modBus.addListener(com.automagy.golem.OverseerRange::register);
         NeoForgeMod.enableMilkFluid();
         NeoForge.EVENT_BUS.addListener(HungryHandMirrorItem::onPickup);
         NeoForge.EVENT_BUS.addListener(AdvancedNodeJar::onRightClickBlock);
@@ -52,6 +62,7 @@ public final class Automagy {
         NeoForge.EVENT_BUS.addListener(SirenLures::onEntityTick);
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onImpact);
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(ExperienceEvents::onEntityInteract);
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {
@@ -61,6 +72,8 @@ public final class Automagy {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, AMRegistry.MELDING_MIRROR_BE.get(), (be, side) -> be.handler());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, AMRegistry.THIRSTY_TANK_BE.get(), (be, side) -> be.tank());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, AMRegistry.BOILER_BE.get(), (be, side) -> be.tank());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, AMRegistry.CONCENTRATE_JAR_BE.get(), (be, side) -> be.fluids());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, AMRegistry.MENDING_FONT_BE.get(), (be, side) -> be.tank());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, AMRegistry.BOILER_BE.get(), (be, side) -> be.fuel());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, AMRegistry.GOLEM_WORKBENCH_BE.get(), (be, side) -> new InvWrapper(be.storage()));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, AMRegistry.DISPERSING_MIRROR_BE.get(), (be, side) -> be.handler());

@@ -20,6 +20,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** The thaumostatic controller block: a wand forms the spire, then sets which aspect the clicked side takes. */
 public class SpireControllerBlock extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     public SpireControllerBlock(Properties properties) {
         super(properties);
     }

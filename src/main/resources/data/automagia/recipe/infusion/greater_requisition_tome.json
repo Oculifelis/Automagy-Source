@@ -1,0 +1,51 @@
+{
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 24
+    },
+    {
+      "aspect": "thaumaturge:fabrico",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:machina",
+      "amount": 8
+    }
+  ],
+  "catalyst": {
+    "item": "automagia:requisition_tome"
+  },
+  "components": [
+    {
+      "item": "automagia:crystal_brain_ordo"
+    },
+    {
+      "item": "thaumaturge:plate_brass"
+    },
+    {
+      "item": "minecraft:crafting_table"
+    },
+    {
+      "item": "thaumaturge:plate_brass"
+    },
+    {
+      "item": "minecraft:writable_book"
+    },
+    {
+      "item": "thaumaturge:plate_brass"
+    }
+  ],
+  "instability": 3,
+  "research": {
+    "entry": "automagia:greater_requisition_tome"
+  },
+  "result": {
+    "id": "automagia:greater_requisition_tome"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#c:chests",
+    "#c:barrels",
+    "thaumaturge:hungry_chest",
+    "automagia:greedy_chest",
+    "automagia:eager_chest",
+    "automagia:tenacious_chest",
+    "automagia:melding_mirror"
+  ]
+}

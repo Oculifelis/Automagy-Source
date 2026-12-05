@@ -1,6 +1,7 @@
 package com.automagy.block;
 
 import com.automagy.AMRegistry;
+import com.automagy.Automagy;
 import com.automagy.filter.Filter;
 import com.automagy.filter.RunicList;
 import java.util.ArrayList;
@@ -8,10 +9,13 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import com.automagy.port.ValueInput;
@@ -30,12 +34,16 @@ import org.jetbrains.annotations.Nullable;
  * <li>Take, blacklist: takes everything it does not name from the visitor's backpack (never the hotbar or armour),
  * and leaves a named item's quantity with the visitor.</li>
  * </ul>
- * With no list in a slot, that half of the trade does nothing.
+ * With no list in a slot, that half of the trade does nothing; a chest with no lists at all gives everything it holds.
+ * Items in the {@code automagia:eager_chest_prized} tag are its treasures: it never gives them away unless a give
+ * whitelist names them, and with no take list it takes them from the visitor's backpack.
  */
 public class EagerChestBlockEntity extends DeviceChestBlockEntity {
     private static final int GIVE = 0;
     private static final int TAKE = 1;
     private static final int HOTBAR = 9;
+    /** Items the chest prizes, a datapack tag. */
+    public static final TagKey<Item> PRIZED = TagKey.create(Registries.ITEM, Automagy.id("eager_chest_prized"));
 
     private @Nullable UUID owner;
     private final List<UUID> known = new ArrayList<>();
@@ -74,6 +82,11 @@ public class EagerChestBlockEntity extends DeviceChestBlockEntity {
 
     @Override
     void beforeOpen(Player player) {
+        trade(player);
+    }
+
+    /** Trades with the player as when they open the chest; does nothing for a stranger or with trading off. */
+    public void trade(Player player) {
         if (!trade || !knows(player)) {
             return;
         }
@@ -81,11 +94,26 @@ public class EagerChestBlockEntity extends DeviceChestBlockEntity {
         Filter take = filter(TAKE);
         if (give != null) {
             give(player.getInventory(), give);
+        } else if (take == null) {
+            giveAll(player.getInventory());
         }
         if (take != null) {
             take(player.getInventory(), take);
+        } else {
+            takePrized(player.getInventory());
         }
         setChanged();
+    }
+
+    private void giveAll(Inventory inv) {
+        for (int i = 0; i < getContainerSize(); i++) {
+            ItemStack stack = getItem(i);
+            if (!stack.isEmpty() && !prized(stack)) {
+                ItemStack remaining = stack.copy();
+                inv.add(remaining);
+                stack.setCount(remaining.getCount());
+            }
+        }
     }
 
     private void give(Inventory inv, Filter f) {
@@ -97,6 +125,9 @@ public class EagerChestBlockEntity extends DeviceChestBlockEntity {
             ItemResource res = ItemResource.of(s);
             RunicList.Entry e = f.entry(res);
             int n;
+            if (!f.white() && prized(s)) {
+                continue;
+            }
             if (f.white()) {
                 if (e == null) {
                     continue;
@@ -142,6 +173,23 @@ public class EagerChestBlockEntity extends DeviceChestBlockEntity {
             if (n > 0) {
                 ItemStack left = HopperBlockEntity.addItem(null, this, s.copyWithCount(n), null);
                 s.shrink(n - left.getCount());
+            }
+        }
+        inv.setChanged();
+    }
+
+    private static boolean prized(ItemStack s) {
+        return s.is(PRIZED);
+    }
+
+    /** With no take list the chest still takes its treasures from the visitor's backpack. */
+    private void takePrized(Inventory inv) {
+        var items = inv.items;
+        for (int j = HOTBAR; j < items.size(); j++) {
+            ItemStack s = items.get(j);
+            if (!s.isEmpty() && prized(s)) {
+                ItemStack left = HopperBlockEntity.addItem(null, this, s.copy(), null);
+                s.setCount(left.getCount());
             }
         }
         inv.setChanged();

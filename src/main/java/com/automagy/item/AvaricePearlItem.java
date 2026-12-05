@@ -20,7 +20,7 @@ import net.minecraft.world.level.Level;
  * Thrown like an ender pearl (see {@link AvaricePearlEntity}). The miser's pearl draws a little ordo vis from a wand
  * the thrower carries.
  */
-public class AvaricePearlItem extends Item {
+public class AvaricePearlItem extends Item implements net.minecraft.world.item.ProjectileItem {
     /** Ordo drawn per miser's pearl throw, in centivis. */
     private static final int MISER_COST = 50;
     private final boolean miser;
@@ -54,6 +54,14 @@ public class AvaricePearlItem extends Item {
         player.getCooldowns().addCooldown(stack.getItem(), 20);
         stack.consume(1, player);
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public Projectile asProjectile(Level level, net.minecraft.core.Position pos, ItemStack stack,
+            net.minecraft.core.Direction direction) {
+        AvaricePearlEntity pearl = new AvaricePearlEntity(level, pos.x(), pos.y(), pos.z(), stack.copyWithCount(1));
+        pearl.setOrigin(new net.minecraft.world.phys.Vec3(pos.x(), pos.y(), pos.z()));
+        return pearl;
     }
 
     private static boolean payOrdo(Player player) {

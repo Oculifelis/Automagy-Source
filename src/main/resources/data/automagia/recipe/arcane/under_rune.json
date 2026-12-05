@@ -1,0 +1,37 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "undergarden"
+    }
+  ],
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "key": {
+    "O": {
+      "item": "undergarden:depthrock"
+    },
+    "S": {
+      "item": "automagia:sliver_terra"
+    }
+  },
+  "pattern": [
+    "OOO",
+    "OSO",
+    "OOO"
+  ],
+  "research": {
+    "entry": "automagia:undermind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:under_rune",
+    "count": 8
+  },
+  "vis": 20
+}

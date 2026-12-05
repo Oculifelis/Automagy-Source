@@ -1,6 +1,10 @@
 package com.automagy.golem;
 
 import com.automagy.AMRegistry;
+import com.automagy.Automagy;
+import com.automagy.archive.GreaterRequisitionTomeBlockEntity;
+import com.automagy.archive.InventariumCoreBlockEntity;
+import com.automagy.block.MeldingMirrorBlockEntity;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectCapabilities;
 import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
 import com.leclowndu93150.thaumaturge.api.aspect.IAspectContainer;
@@ -11,6 +15,7 @@ import com.leclowndu93150.thaumaturge.registry.TTBlocks;
 import com.leclowndu93150.thaumaturge.registry.TTGolemTraits;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +26,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
@@ -34,16 +41,22 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import com.automagy.port.ValueInput;
 import com.automagy.port.ValueOutput;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -52,11 +65,14 @@ import org.jetbrains.annotations.Nullable;
  * powered golem fetter is under it, the golem works through the patterns: a pattern is crafted when the storage holds
  * its ingredients and less than one craft of its product, so golems taking the products away with seals keep the
  * bench busy. Golems below rank 2 that are not smart only follow patterns that fit 2x2 or use one kind of ingredient.
- * The golem tires with each craft and slows; a jar of fabrico within four blocks refreshes it.
+ * The golem tires with each craft and slows; a jar of fabrico within four blocks refreshes it. What a greater
+ * requisition tome had crafted goes straight into the {@link #OUTPUTS} touching the bench, as far as it fits.
  */
 public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automagy.port.PreRemove, GolemLinks.Device, MenuProvider {
     public static final int PATTERNS = 3;
     public static final int STORAGE = 27;
+    /** Blocks that take what a tome had crafted, when they touch the bench. */
+    public static final TagKey<Block> OUTPUTS = TagKey.create(Registries.BLOCK, Automagy.id("workbench_outputs"));
     private static final int WORK = 100;
     private static final int TIRED = 100;
     private static final int FABRICO_RANGE = 4;
@@ -75,6 +91,9 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
         }
     };
     private final Map<Direction, ItemStack> upgrades = new EnumMap<>(Direction.class);
+    /** Golems an arcane overseer has sent to work here, and the game time each one's errand runs to (not saved). */
+    private final Map<UUID, Long> lent = new HashMap<>();
+    private final Map<Direction, BlockCapabilityCache<IItemHandler, @Nullable Direction>> outputs = new EnumMap<>(Direction.class);
     private int progress;
     private int fatigue;
     private int next;
@@ -138,7 +157,7 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
     }
 
     /** Puts one of {@code stack} on {@code side}; false if that side is taken or the bench has its limit of it. */
-    boolean addUpgrade(Direction side, ItemStack stack) {
+    public boolean addUpgrade(Direction side, ItemStack stack) {
         WorkbenchUpgrade u = WorkbenchUpgrade.of(stack);
         if (u == null || side.getAxis().isVertical() || !upgrade(side).isEmpty() || count(u.effect()) >= u.effect().limit) {
             return false;
@@ -190,7 +209,7 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
             return;
         }
         be.progress = 0;
-        if (be.craftOne(server, golem)) {
+        if (be.craftOne(server, golem, true)) {
             golem.swingArm();
             be.fatigue += be.fatigueCost();
             be.setChanged();
@@ -203,8 +222,15 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
         return Math.max(1, cost);
     }
 
-    /** A linked golem, alive, within three blocks. */
-    private @Nullable EntityThaumaturgeGolem worker(ServerLevel level) {
+    /** A linked golem, or one an overseer sent, alive, within three blocks. */
+    @Nullable EntityThaumaturgeGolem worker(ServerLevel level) {
+        long now = level.getGameTime();
+        for (Map.Entry<UUID, Long> e : lent.entrySet()) {
+            if (e.getValue() >= now && level.getEntity(e.getKey()) instanceof EntityThaumaturgeGolem g && g.isAlive()
+                    && g.position().closerThan(worldPosition.getCenter(), 3.5)) {
+                return g;
+            }
+        }
         for (UUID id : golems) {
             Entity e = level.getEntity(id);
             if (e instanceof EntityThaumaturgeGolem g && g.isAlive() && g.position().closerThan(worldPosition.getCenter(), 3.5)
@@ -215,7 +241,7 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
         return null;
     }
 
-    private boolean fettered() {
+    boolean fettered() {
         BlockState below = level.getBlockState(worldPosition.below());
         return below.is(TTBlocks.GOLEM_FETTER.get()) && below.getValue(BlockGolemFetter.POWERED);
     }
@@ -243,8 +269,129 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
         }
     }
 
-    private boolean craftOne(ServerLevel level, EntityThaumaturgeGolem golem) {
+    // ---- the arcane overseer
+
+    /** Whether this golem could craft something here now. */
+    public boolean hasWorkFor(ServerLevel level, EntityThaumaturgeGolem golem) {
+        return !fettered() && craftOne(level, golem, false);
+    }
+
+    /** No golem at the bench and none on its way. */
+    public boolean wantsHelp(ServerLevel level) {
+        long now = level.getGameTime();
+        return !fettered() && lent.values().stream().noneMatch(t -> t >= now) && worker(level) == null;
+    }
+
+    /** An overseer sends this golem here until {@code until} (game time); it is renewed while the work lasts. */
+    public void lend(UUID golem, long until) {
+        lent.put(golem, until);
+    }
+
+    public void unlend(UUID golem) {
+        lent.remove(golem);
+    }
+
+    public Container patterns() {
+        return patterns;
+    }
+
+    /** One grid a greater requisition tome wants crafted {@code crafts} more times; each craft makes {@code count}. */
+    public static final class TomeJob {
+        final List<ItemStack> grid;
+        int crafts;
+        final int order;
+        final int count;
+        final boolean product;
+
+        public TomeJob(List<ItemStack> grid, int crafts, int order, int count, boolean product) {
+            this.grid = grid;
+            this.crafts = crafts;
+            this.order = order;
+            this.count = count;
+            this.product = product;
+        }
+
+        public int crafts() {
+            return crafts;
+        }
+    }
+
+    /** The tomes' jobs, replaced each time a tome plans; not saved. */
+    private final Map<BlockPos, List<TomeJob>> tomeJobs = new HashMap<>();
+
+    /** For each tome, how many of its products its own other jobs still use; not saved. */
+    private final Map<BlockPos, Map<Item, Integer>> tomeKeep = new HashMap<>();
+
+    /** A job being crafted: its tome, and what that tome's other jobs need kept. */
+    private record Work(TomeJob job, GreaterRequisitionTomeBlockEntity tome, Map<Item, Integer> keep) {
+        @Nullable InventariumCoreBlockEntity core() {
+            return tome.core();
+        }
+    }
+
+    /** How many of a product went into the block at a position. */
+    private record Sent(BlockPos pos, int count) {
+    }
+
+    public void setTomeJobs(BlockPos tome, List<TomeJob> jobs) {
+        setTomeJobs(tome, jobs, Map.of());
+    }
+
+    public void setTomeJobs(BlockPos tome, List<TomeJob> jobs, Map<Item, Integer> keep) {
+        tomeKeep.remove(tome);
+        if (!keep.isEmpty()) {
+            tomeKeep.put(tome.immutable(), new HashMap<>(keep));
+        }
+        if (jobs.isEmpty()) {
+            tomeJobs.remove(tome);
+        } else {
+            tomeJobs.put(tome.immutable(), new ArrayList<>(jobs));
+        }
+    }
+
+    public List<TomeJob> tomeJobs(BlockPos tome) {
+        return tomeJobs.getOrDefault(tome, List.of());
+    }
+
+    /** How many of each item the storage holds, components ignored. */
+    public Map<Item, Integer> held() {
+        Map<Item, Integer> out = new HashMap<>();
+        for (int i = 0; i < STORAGE; i++) {
+            ItemStack s = storage.getItem(i);
+            if (!s.isEmpty()) {
+                out.merge(s.getItem(), s.getCount(), Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    /** Crafts one tome job whose ingredients are here, in the order the tome planned them. Jobs of unloaded tomes wait. */
+    public boolean tomeCraft(ServerLevel level, boolean commit) {
+        for (var e : tomeJobs.entrySet()) {
+            if (!level.isLoaded(e.getKey()) || !(level.getBlockEntity(e.getKey()) instanceof GreaterRequisitionTomeBlockEntity tome)) {
+                continue;
+            }
+            Map<Item, Integer> keep = tomeKeep.getOrDefault(e.getKey(), Map.of());
+            for (TomeJob j : e.getValue()) {
+                if (j.crafts > 0 && tryCraft(level, j.grid, commit, new Work(j, tome, keep))) {
+                    if (commit) {
+                        j.crafts--;
+                        tome.crafted(j.order, j.count);
+                    }
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean craftOne(ServerLevel level, EntityThaumaturgeGolem golem, boolean commit) {
         boolean advanced = golem.properties().rank() >= 2 || golem.properties().hasTrait(TTGolemTraits.SMART.get());
+        return patternCraft(level, advanced, commit) || tomeCraft(level, commit);
+    }
+
+    /** Crafts one of the patterns set by hand; its product always stays on the bench. */
+    public boolean patternCraft(ServerLevel level, boolean advanced, boolean commit) {
         int open = openPatterns();
         for (int k = 0; k < open; k++) {
             int p = (next + k) % open;
@@ -253,8 +400,10 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
                 continue;
             }
             for (List<ItemStack> grid : variants(pattern)) {
-                if (tryCraft(level, grid)) {
-                    next = (p + 1) % open;
+                if (tryCraft(level, grid, commit, null)) {
+                    if (commit) {
+                        next = (p + 1) % open;
+                    }
                     return true;
                 }
             }
@@ -318,14 +467,15 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
         return out;
     }
 
-    private boolean tryCraft(ServerLevel level, List<ItemStack> grid) {
+    /** {@code work}: a tome's job, made whatever the storage already holds of the product; null for a pattern. */
+    private boolean tryCraft(ServerLevel level, List<ItemStack> grid, boolean commit, @Nullable Work work) {
         CraftingInput input = CraftingInput.of(3, 3, grid.stream().map(s -> s.copyWithCount(1)).toList());
         RecipeHolder<CraftingRecipe> recipe = level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level).orElse(null);
         if (recipe == null) {
             return false;
         }
         ItemStack result = recipe.value().assemble(input, level.registryAccess());
-        if (result.isEmpty() || held(result) >= result.getCount()) {
+        if (result.isEmpty() || work == null && held(result) >= result.getCount()) {
             return false;
         }
         int first = count(WorkbenchUpgrade.Effect.PLACEHOLDER) > 0 ? 1 : 0;
@@ -335,18 +485,23 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
                 need.add(s);
             }
         }
-        SimpleContainer trial = copy();
+        SimpleContainer trial = copy(storage);
         for (ItemStack s : need) {
             if (!take(trial, s, first)) {
                 return false;
             }
         }
         NonNullList<ItemStack> rest = recipe.value().getRemainingItems(input);
-        if (!trial.canAddItem(result)) {
+        int going = work == null ? 0 : going(work, result);
+        if (going > 0 && !commit && copy(trial).addItem(result.copy()).isEmpty()) {
+            return true;
+        }
+        List<ItemStack> thrown = new ArrayList<>();
+        List<Sent> sent = going > 0 ? send(level, result.copyWithCount(going), work, true) : List.of();
+        int stay = result.getCount() - sent.stream().mapToInt(Sent::count).sum();
+        if (stay > 0 && !trial.addItem(result.copyWithCount(stay)).isEmpty()) {
             return false;
         }
-        trial.addItem(result.copy());
-        List<ItemStack> thrown = new ArrayList<>();
         boolean tidy = count(WorkbenchUpgrade.Effect.TIDY) > 0;
         for (ItemStack r : rest) {
             if (r.isEmpty()) {
@@ -357,8 +512,27 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
                 thrown.add(left);
             }
         }
+        if (!commit) {
+            return true;
+        }
         for (int i = 0; i < STORAGE; i++) {
             storage.setItem(i, trial.getItem(i));
+        }
+        if (!sent.isEmpty()) {
+            int planned = result.getCount() - stay;
+            sent = send(level, result.copyWithCount(planned), work, false);
+            int refused = planned - sent.stream().mapToInt(Sent::count).sum();
+            if (refused > 0) {
+                // a neighbor took less than it said it would
+                ItemStack over = storage.addItem(result.copyWithCount(refused));
+                stay += refused - over.getCount();
+                if (!over.isEmpty()) {
+                    thrown.add(over);
+                }
+            }
+        }
+        if (work != null) {
+            settle(work, result, sent, stay);
         }
         for (ItemStack t : thrown) {
             ItemEntity e = new ItemEntity(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1, worldPosition.getZ() + 0.5, t);
@@ -366,6 +540,73 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
             level.addFreshEntity(e);
         }
         return true;
+    }
+
+    /** How many of this craft's product may leave the bench: none of a part, and not what the tome's other jobs use. */
+    private static int going(Work work, ItemStack result) {
+        if (!work.job().product || work.core() == null) {
+            return 0;
+        }
+        return Math.max(0, result.getCount() - work.keep().getOrDefault(result.getItem(), 0));
+    }
+
+    /**
+     * Whether the product may go out there. An order's may always; a stock line's only where the Inventarium will count
+     * it, or the line would be crafted over and over.
+     */
+    private static boolean allowed(ServerLevel level, BlockPos pos, ItemStack stack, Work work) {
+        if (work.job().order >= 0) {
+            return true;
+        }
+        InventariumCoreBlockEntity core = work.core();
+        if (core == null || !stack.getComponentsPatch().isEmpty()) {
+            return false;
+        }
+        return level.getBlockEntity(pos) instanceof MeldingMirrorBlockEntity ? core.expectsThroughMirror(stack.getItem())
+                : core.reads(pos);
+    }
+
+    /** Puts the stack into the blocks of {@link #OUTPUTS} touching the bench, one side after the other. */
+    private List<Sent> send(ServerLevel level, ItemStack stack, Work work, boolean simulate) {
+        List<Sent> out = new ArrayList<>();
+        int left = stack.getCount();
+        for (Direction d : Direction.values()) {
+            BlockPos pos = worldPosition.relative(d);
+            if (left <= 0) {
+                break;
+            }
+            if (!level.isLoaded(pos) || !level.getBlockState(pos).is(OUTPUTS) || !allowed(level, pos, stack, work)) {
+                continue;
+            }
+            IItemHandler h = outputs.computeIfAbsent(d, k -> BlockCapabilityCache.create(Capabilities.ItemHandler.BLOCK, level, pos,
+                    k.getOpposite(), () -> !isRemoved(), () -> {
+                    })).getCapability();
+            int in = h == null ? 0 : left - ItemHandlerHelper.insertItemStacked(h, stack.copyWithCount(left), simulate).getCount();
+            if (in > 0) {
+                out.add(new Sent(pos, in));
+                left -= in;
+            }
+        }
+        return out;
+    }
+
+    /** After a tome craft: what stayed is off the amount to keep, and the Inventarium is told what it will find. */
+    private void settle(Work work, ItemStack result, List<Sent> sent, int stay) {
+        Integer keep = work.keep().get(result.getItem());
+        if (keep != null && work.job().product) {
+            work.keep().put(result.getItem(), Math.max(0, keep - stay));
+        }
+        InventariumCoreBlockEntity core = work.core();
+        if (core == null || !result.getComponentsPatch().isEmpty()) {
+            return;
+        }
+        for (Sent s : sent) {
+            if (level.getBlockEntity(s.pos()) instanceof MeldingMirrorBlockEntity) {
+                core.sentThroughMirror(result.getItem(), s.count());
+            } else if (core.reads(s.pos())) {
+                core.sentToChest(s.pos(), result.getItem(), s.count());
+            }
+        }
     }
 
     private int held(ItemStack product) {
@@ -377,10 +618,10 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
         return n;
     }
 
-    private SimpleContainer copy() {
+    private static SimpleContainer copy(SimpleContainer from) {
         SimpleContainer c = new SimpleContainer(STORAGE);
         for (int i = 0; i < STORAGE; i++) {
-            c.setItem(i, storage.getItem(i).copy());
+            c.setItem(i, from.getItem(i).copy());
         }
         return c;
     }
@@ -394,6 +635,12 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements com.automa
             }
         }
         return false;
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        outputs.clear();
     }
 
     // ---- menu, drops, saving

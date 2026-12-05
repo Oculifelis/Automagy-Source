@@ -9,6 +9,7 @@
     "automagia:golem_workbench",
     "automagia:ensorcelled_bookshelf",
     "automagia:unseen_scribe",
-    "automagia:requisition_tome"
+    "automagia:requisition_tome",
+    "automagia:greater_requisition_tome"
   ]
 }

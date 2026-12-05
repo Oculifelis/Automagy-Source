@@ -1,0 +1,57 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "aerialhell"
+    }
+  ],
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 32
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 8
+    }
+  ],
+  "catalyst": {
+    "item": "automagia:crystal_brain_aer"
+  },
+  "components": [
+    {
+      "item": "aerialhell:ruby"
+    },
+    {
+      "item": "automagia:stellar_rune"
+    },
+    {
+      "item": "aerialhell:stellar_dirt"
+    },
+    {
+      "item": "automagia:stellar_rune"
+    },
+    {
+      "item": "aerialhell:stellar_stone"
+    },
+    {
+      "item": "automagia:stellar_rune"
+    }
+  ],
+  "instability": 5,
+  "research": {
+    "entry": "automagia:stellarmind"
+  },
+  "result": {
+    "id": "automagia:stellarmind"
+  }
+}

@@ -22,7 +22,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The golemic taskmaster. It turns orders from requisition tomes into Thaumaturge provisioning requests, one stack at a
  * time, for golems on Provide seals to fill: at its drop-off (the block its back is on), or at the core's dispersing
- * mirror when there is one and the tome has an output mirror. A request that lapses is asked again once, then dropped.
+ * mirror when there is one and the tome has an output mirror, or on top of the Golem's Workbench a greater requisition
+ * tome fetches for. A request that lapses is asked again once, then dropped.
  */
 public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
     private static final int PERIOD = 20;
@@ -30,7 +31,8 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
             BlockPos.CODEC.fieldOf("tome").forGetter(Order::tome),
             ItemResource.CODEC.fieldOf("item").forGetter(Order::item),
             Codec.INT.fieldOf("count").forGetter(Order::count),
-            Codec.INT.optionalFieldOf("tries", 0).forGetter(Order::tries)).apply(i, Order::new));
+            Codec.INT.optionalFieldOf("tries", 0).forGetter(Order::tries),
+            BlockPos.CODEC.optionalFieldOf("dest").forGetter(Order::dest)).apply(i, Order::new));
 
     private final Deque<Order> queue = new ArrayDeque<>();
     private @Nullable Order active;
@@ -40,7 +42,7 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
         super(AMRegistry.GOLEM_TASKMASTER_BE.get(), pos, state);
     }
 
-    record Order(BlockPos tome, ItemResource item, int count, int tries) {
+    record Order(BlockPos tome, ItemResource item, int count, int tries, java.util.Optional<BlockPos> dest) {
     }
 
     @Override
@@ -49,8 +51,19 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
     }
 
     void enqueue(BlockPos tome, ItemResource item, int count) {
-        queue.add(new Order(tome.immutable(), item, count, 0));
+        queue.add(new Order(tome.immutable(), item, count, 0, java.util.Optional.empty()));
         setChanged();
+    }
+
+    /** An order delivered on top of {@code dest} instead of the drop-off. */
+    void enqueue(BlockPos tome, ItemResource item, int count, BlockPos dest) {
+        queue.add(new Order(tome.immutable(), item, count, 0, java.util.Optional.of(dest.immutable())));
+        setChanged();
+    }
+
+    /** Orders waiting or in flight. */
+    public int queued() {
+        return queue.size() + (active == null ? 0 : 1);
     }
 
     private void settle(Order order) {
@@ -66,7 +79,7 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
             } else if (level.getGameTime() > request.expiresAt()
                     || !GolemHelper.getProvisionRequests(level).contains(request)) {
                 if (active.tries() < 1) {
-                    queue.addFirst(new Order(active.tome(), active.item(), active.count(), active.tries() + 1));
+                    queue.addFirst(new Order(active.tome(), active.item(), active.count(), active.tries() + 1, active.dest()));
                 } else {
                     settle(active);
                 }
@@ -85,7 +98,10 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
         BlockPos target = worldPosition.relative(toDropOff);
         Direction side = toDropOff.getOpposite();
         BlockPos disperser = core.disperser();
-        if (disperser != null && level.getBlockEntity(next.tome()) instanceof RequisitionTomeBlockEntity tome && tome.outputMirror() != null) {
+        if (next.dest().isPresent()) {
+            target = next.dest().get();
+            side = Direction.UP;
+        } else if (disperser != null && level.getBlockEntity(next.tome()) instanceof RequisitionTomeBlockEntity tome && tome.outputMirror() != null) {
             target = disperser;
             side = Direction.UP;
             core.earmark(next.tome(), next.item(), next.count());
@@ -114,7 +130,7 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, GolemTaskmasterBlockEntity be) {
-        if (level.getGameTime() % PERIOD != pos.asLong() % PERIOD) {
+        if (level.getGameTime() % PERIOD != Math.floorMod(pos.asLong(), PERIOD)) {
             return;
         }
         InventariumCoreBlockEntity core = be.core();

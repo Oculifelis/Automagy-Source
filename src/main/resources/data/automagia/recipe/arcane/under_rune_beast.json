@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "undergarden"
+    }
+  ],
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "automagia:under_rune"
+    },
+    {
+      "item": "undergarden:utherium_crystal"
+    },
+    {
+      "item": "undergarden:utherium_crystal"
+    }
+  ],
+  "research": {
+    "entry": "automagia:undermind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:under_rune_beast"
+  },
+  "vis": 15
+}

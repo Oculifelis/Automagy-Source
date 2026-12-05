@@ -1,6 +1,7 @@
 {
   "textures": {
-    "plate": "automagia:block/workbench_plate_endurance"
+    "plate": "automagia:block/workbench_plate_endurance",
+    "particle": "#plate"
   },
   "elements": [
     {

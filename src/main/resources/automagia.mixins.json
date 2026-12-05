@@ -2,13 +2,17 @@
   "required": true,
   "minVersion": "0.8.5",
   "package": "com.automagy.mixin",
+  "plugin": "com.automagy.MixinGate",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "GolemFetterMixin",
     "InfusionMatcherMixin",
-    "PreRemoveMixin"
+    "PreRemoveMixin",
+    "StateHolderMixin"
   ],
   "client": [
+    "client.MouseTweaksIgnoreMixin",
+    "client.MultiPartMixin",
     "client.WindowNoFocusMixin"
   ],
   "server": [],

@@ -18,6 +18,12 @@ import org.jetbrains.annotations.Nullable;
 
 /** The Inventarium core: a wand forms it, then makes it the preferred core and reports its slots, scribes and memory. */
 public class InventariumCoreBlock extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     public InventariumCoreBlock(Properties properties) {
         super(properties);
     }

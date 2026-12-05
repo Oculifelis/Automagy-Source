@@ -1,0 +1,107 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "aerialhell"
+    }
+  ],
+  "vis": "thaumaturge:aer",
+  "vis_cost": 10,
+  "lure_through": "air",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 1
+    },
+    {
+      "type": "ignite",
+      "amount": 3,
+      "radius": 8
+    }
+  ],
+  "runes": {
+    "automagia:stellar_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "aerialhell:stellar_stone",
+          "weight": 10
+        },
+        {
+          "block": "aerialhell:stellar_dirt",
+          "weight": 4
+        },
+        {
+          "block": "aerialhell:slippery_sand",
+          "weight": 3
+        },
+        {
+          "block": "aerialhell:stellar_stone_crystal_block",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:aer",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:stellarmind"
+    },
+    "automagia:stellar_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "aerialhell:stellar_stone",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:stellarmind"
+    },
+    "automagia:stellar_rune_beast": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "aerialhell:crystal_caterpillar"
+        },
+        {
+          "entity": "aerialhell:evil_cow"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 15,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:aer",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:stellarmind"
+    }
+  }
+}

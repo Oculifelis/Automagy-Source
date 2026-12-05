@@ -16,17 +16,17 @@ public class FocusCraftingScreen extends AbstractContainerScreen<FocusCraftingMe
         super(menu, inventory, title);
         imageWidth = 190;
         imageHeight = 234;
-        inventoryLabelY = imageHeight - 94;
-        titleLabelX = 8;
-        titleLabelY = 4;
-        inventoryLabelX = 16;
-        inventoryLabelY = 140;
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float a) {
         super.render(graphics, mouseX, mouseY, a);
         renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    /** No title or inventory label, like Thaumaturge's arcane workbench screen. */
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
     }
 
     @Override

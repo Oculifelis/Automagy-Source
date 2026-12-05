@@ -1,0 +1,57 @@
+{
+  "category": "automagia:automagy",
+  "name": "research.automagia.endmind.title",
+  "parents": [
+    "automagia:nethermind",
+    "automagia:dimensionlure"
+  ],
+  "column": 20,
+  "row": -1,
+  "icons": [
+    "automagia:endmind"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.endmind.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.endmind.stage_1",
+      "recipes": [
+        "automagia:arcane/end_rune",
+        "automagia:infusion/endmind",
+        "automagia:arcane/end_rune_rock",
+        "automagia:arcane/end_rune_purpur",
+        "automagia:arcane/end_rune_celerity",
+        "automagia:arcane/end_rune_enderman",
+        "automagia:arcane/end_rune_shulker"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:perditio",
+      "amount": 5
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}

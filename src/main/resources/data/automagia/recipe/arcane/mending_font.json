@@ -1,0 +1,40 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
+    }
+  ],
+  "key": {
+    "P": {
+      "item": "thaumaturge:plate_brass"
+    },
+    "J": {
+      "item": "automagia:concentrate_jar"
+    },
+    "A": {
+      "item": "minecraft:anvil"
+    },
+    "S": {
+      "item": "thaumaturge:stone_arcane_brick"
+    }
+  },
+  "pattern": [
+    "PJP",
+    "SAS",
+    "SSS"
+  ],
+  "research": {
+    "entry": "automagia:mending_font",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:mending_font"
+  },
+  "vis": 50
+}

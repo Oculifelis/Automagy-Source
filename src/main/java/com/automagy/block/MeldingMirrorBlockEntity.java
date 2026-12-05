@@ -36,7 +36,7 @@ public class MeldingMirrorBlockEntity extends BlockEntity implements com.automag
         return eye;
     }
 
-    void setEye(ItemStack stack) {
+    public void setEye(ItemStack stack) {
         eye = stack;
         setChanged();
     }

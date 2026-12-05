@@ -48,4 +48,12 @@ public final class ExperienceEvents {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
     }
+
+    /** Golem feed (a concentrate phial) used on a Thaumaturge golem goes into the golem, not the golem's own menu. */
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (ConcentratePhialItem.feedGolem(event.getEntity(), event.getHand(), event.getTarget())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
 }

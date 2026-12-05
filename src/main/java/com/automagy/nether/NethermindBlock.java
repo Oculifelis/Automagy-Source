@@ -18,8 +18,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-/** The Nethermind block: a wand starts it (paying vis from the wand) or stops it. */
+/** The Nethermind block, and every other Mind's: a wand starts it (paying vis from the wand) or stops it. */
 public class NethermindBlock extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     private static final float START_VIS = 20f;
 
     public NethermindBlock(Properties properties) {
@@ -38,7 +44,11 @@ public class NethermindBlock extends BaseEntityBlock implements IInteractWithCas
 
     @Override
     public <E extends BlockEntity> @Nullable BlockEntityTicker<E> getTicker(Level level, BlockState state, BlockEntityType<E> type) {
-        return level.isClientSide() ? null : createTickerHelper(type, AMRegistry.NETHERMIND_BE.get(), NethermindBlockEntity::serverTick);
+        if (level.isClientSide()) {
+            return null;
+        }
+        BlockEntityType<NethermindBlockEntity> mine = state.is(AMRegistry.NETHERMIND.get()) ? AMRegistry.NETHERMIND_BE.get() : AMRegistry.MIND_BE.get();
+        return createTickerHelper(type, mine, NethermindBlockEntity::serverTick);
     }
 
     @Override
@@ -49,9 +59,9 @@ public class NethermindBlock extends BaseEntityBlock implements IInteractWithCas
         if (!level.isClientSide()) {
             if (mind.active()) {
                 mind.stop();
-                player.displayClientMessage(Component.translatable("automagia.nethermind.stopped"), true);
+                player.displayClientMessage(Component.translatable(mind.messages() + "stopped"), true);
             } else if (mind.survey().problem() == null && !caster.consumeVis(stack, player, START_VIS, false, true)) {
-                player.displayClientMessage(Component.translatable("automagia.nethermind.noVis"), true);
+                player.displayClientMessage(Component.translatable(mind.messages() + "noVis"), true);
             } else {
                 String key = mind.start();
                 if (mind.active()) {

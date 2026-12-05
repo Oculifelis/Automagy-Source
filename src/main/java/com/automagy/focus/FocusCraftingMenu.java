@@ -1,6 +1,8 @@
 package com.automagy.focus;
 
 import com.automagy.AMRegistry;
+import com.automagy.menu.MachineSlot;
+import com.automagy.menu.RunicListMenu;
 import com.leclowndu93150.thaumaturge.api.aspect.AspectList;
 import com.leclowndu93150.thaumaturge.api.casters.ICaster;
 import com.leclowndu93150.thaumaturge.api.recipe.ArcaneCraftingTransaction;
@@ -17,6 +19,7 @@ import java.util.Optional;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -31,12 +34,14 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import com.leclowndu93150.thaumaturge.api.transaction.Transaction;
+import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 
 /**
  * The crafting focus's grid: Thaumaturge's arcane workbench layout (3x3 grid, six crystal slots) with no wand slot, since
  * the caster that opened it pays. Crafts go through Thaumaturge's own virtual workbench, so every arcane recipe, its
  * research gate and its vis and crystal costs work as at a placed workbench.
  */
+@IPNPlayerSideOnly
 public class FocusCraftingMenu extends AbstractContainerMenu {
     static final int RESULT = 0;
     private static final int GRID_END = 1 + InventoryArcaneWorkbench.CRAFTING_SLOTS + InventoryArcaneWorkbench.CRYSTAL_SLOTS;
@@ -62,12 +67,7 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
         this.casterSlot = casterSlot;
         this.craftVis = craftVis;
         this.upgrades = upgrades;
-        addSlot(new Slot(result, 0, 160, 64) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return false;
-            }
-        });
+        addSlot(new Result(result, 0, 160, 64));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 addSlot(new Slot(grid, col + row * 3, 41 + col * 23, 41 + row * 23));
@@ -79,11 +79,11 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inv, col + row * 9 + 9, 16 + col * 18, 151 + row * 18));
+                addSlot(held(inv, col + row * 9 + 9, 16 + col * 18, 151 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inv, col, 16 + col * 18, 209));
+            addSlot(held(inv, col, 16 + col * 18, 209));
         }
         addDataSlot(visLow);
         if (!player.level().isClientSide()) {
@@ -91,6 +91,11 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
             grid.addChangedListener(this::updateResult);
             updateResult();
         }
+    }
+
+    /** A slot of the player's, locked when it holds the caster. */
+    private Slot held(Inventory inv, int index, int x, int y) {
+        return index == casterSlot ? new RunicListMenu.Locked(inv, index, x, y) : new Slot(inv, index, x, y);
     }
 
     public boolean visLow() {
@@ -198,6 +203,10 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType input, Player who) {
+        // the caster holds the grid open, so a number or offhand key can't pull it away
+        if (input == ClickType.SWAP && button == casterSlot) {
+            return;
+        }
         if (slotId != RESULT) {
             super.clicked(slotId, button, input, who);
             return;
@@ -303,5 +312,22 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
         ItemStack emptied = focus.copy();
         emptied.remove(AMRegistry.STORED_GRID.get());
         c.setFocus(casterStack, emptied);
+    }
+
+    /** The result: taking from it is handled in clicked. */
+    public static final class Result extends MachineSlot {
+        Result(Container container, int index, int x, int y) {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean virtual() {
+            return true;
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
     }
 }

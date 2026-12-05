@@ -1,0 +1,60 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "aerialhell"
+    }
+  ],
+  "category": "automagia:automagy",
+  "name": "research.automagia.stellarmind.title",
+  "parents": [
+    "automagia:nethermind",
+    "automagia:dimensionlure"
+  ],
+  "column": 22,
+  "row": 1,
+  "icons": [
+    "automagia:stellarmind"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.stellarmind.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.stellarmind.stage_1",
+      "recipes": [
+        "automagia:arcane/stellar_rune",
+        "automagia:infusion/stellarmind",
+        "automagia:arcane/stellar_rune_rock",
+        "automagia:arcane/stellar_rune_beast"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 5
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}

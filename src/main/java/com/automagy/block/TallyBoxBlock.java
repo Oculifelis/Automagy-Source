@@ -40,6 +40,12 @@ import org.jetbrains.annotations.Nullable;
  * sees: unbound, the loose items in that place; yield, what the block there would drop.
  */
 public class TallyBoxBlock extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
     public static final EnumProperty<Lens> LENS = EnumProperty.create("lens", Lens.class);
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;

@@ -32,6 +32,12 @@ import org.jetbrains.annotations.Nullable;
  * pours back in; a glass bottle draws a bottle o' enchanting. Emptied, it is a warded jar again.
  */
 public class ConcentrateJarBlock extends BaseEntityBlock {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     public static final int PHIAL = 100;
     public static final int BOTTLE = 10;
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 12, 13);
@@ -61,9 +67,10 @@ public class ConcentrateJarBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof ConcentrateJarBlockEntity jar)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
+        // only the server knows how full the jar is; a client that guessed would go on to drink or throw the item
         ItemStack result;
         if (stack.is(AMRegistry.CONCENTRATE_PHIAL.get())) {
-            if (jar.xp() + PHIAL > ConcentrateJarBlockEntity.CAPACITY) {
+            if (!level.isClientSide() && jar.xp() + PHIAL > ConcentrateJarBlockEntity.CAPACITY) {
                 return ItemInteractionResult.FAIL;
             }
             if (!level.isClientSide()) {
@@ -71,7 +78,7 @@ public class ConcentrateJarBlock extends BaseEntityBlock {
             }
             result = new ItemStack(TTItems.PHIAL.get());
         } else if (stack.is(TTItems.PHIAL.get()) && !stack.has(TTDataComponents.ESSENTIA_CONTENTS.get())) {
-            if (jar.xp() < PHIAL) {
+            if (!level.isClientSide() && jar.xp() < PHIAL) {
                 return ItemInteractionResult.FAIL;
             }
             if (!level.isClientSide()) {
@@ -79,7 +86,7 @@ public class ConcentrateJarBlock extends BaseEntityBlock {
             }
             result = new ItemStack(AMRegistry.CONCENTRATE_PHIAL.get());
         } else if (stack.is(Items.GLASS_BOTTLE)) {
-            if (jar.xp() < BOTTLE) {
+            if (!level.isClientSide() && jar.xp() < BOTTLE) {
                 return ItemInteractionResult.FAIL;
             }
             if (!level.isClientSide()) {

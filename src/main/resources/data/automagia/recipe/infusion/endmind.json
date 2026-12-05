@@ -1,0 +1,51 @@
+{
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "aspect": "thaumaturge:perditio",
+      "amount": 32
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 8
+    }
+  ],
+  "catalyst": {
+    "item": "automagia:crystal_brain_perditio"
+  },
+  "components": [
+    {
+      "item": "minecraft:ender_eye"
+    },
+    {
+      "item": "automagia:end_rune"
+    },
+    {
+      "item": "minecraft:shulker_shell"
+    },
+    {
+      "item": "automagia:end_rune"
+    },
+    {
+      "item": "minecraft:chorus_fruit"
+    },
+    {
+      "item": "automagia:end_rune"
+    }
+  ],
+  "instability": 5,
+  "research": {
+    "entry": "automagia:endmind"
+  },
+  "result": {
+    "id": "automagia:endmind"
+  }
+}

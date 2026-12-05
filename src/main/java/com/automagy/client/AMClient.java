@@ -55,6 +55,25 @@ public final class AMClient {
         ResourceLocation still = Automagy.id("block/vishroom_soup_still");
         event.registerFluidType(FluidTextures.extensions(still, Automagy.id("block/vishroom_soup_flow"),
                 ResourceLocation.withDefaultNamespace("block/water_overlay")), AMRegistry.VISHROOM_SOUP_TYPE.get());
+        ResourceLocation concentrateStill = Automagy.id("block/concentrate_still");
+        ResourceLocation concentrateFlow = Automagy.id("block/concentrate_flow");
+        event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+            @Override
+            public ResourceLocation getStillTexture() {
+                return concentrateStill;
+            }
+
+            @Override
+            public ResourceLocation getFlowingTexture() {
+                return concentrateFlow;
+            }
+
+            /** The texture is already coloured, so the tint stays white. */
+            @Override
+            public int getTintColor() {
+                return 0xFFFFFFFF;
+            }
+        }, AMRegistry.CONCENTRATE_TYPE.get());
         chestItem(event, AMRegistry.GREEDY_CHEST.get(), b -> AMRegistry.GREEDY_CHEST_BE.get().create(BlockPos.ZERO, b.defaultBlockState()));
         chestItem(event, AMRegistry.EAGER_CHEST.get(), b -> AMRegistry.EAGER_CHEST_BE.get().create(BlockPos.ZERO, b.defaultBlockState()));
         chestItem(event, AMRegistry.TENACIOUS_CHEST.get(), b -> AMRegistry.TENACIOUS_CHEST_BE.get().create(BlockPos.ZERO, b.defaultBlockState()));
@@ -87,7 +106,9 @@ public final class AMClient {
     static void screens(RegisterMenuScreensEvent event) {
         event.register(AMRegistry.RUNIC_LIST_MENU.get(), RunicListScreen::new);
         event.register(AMRegistry.GOLEM_WORKBENCH_MENU.get(), GolemWorkbenchScreen::new);
+        event.register(AMRegistry.OVERSEER_MENU.get(), OverseerScreen::new);
         event.register(AMRegistry.ARCHIVE_MENU.get(), ArchiveScreen::new);
+        event.register(AMRegistry.GREATER_TOME_MENU.get(), GreaterTomeScreen::new);
         event.register(AMRegistry.FOCUS_CRAFTING_MENU.get(), FocusCraftingScreen::new);
     }
 
@@ -115,6 +136,9 @@ public final class AMClient {
         event.registerBlockEntityRenderer(AMRegistry.EAGER_CHEST_BE.get(), c -> new DeviceChestRenderer<>(c, "eager"));
         event.registerBlockEntityRenderer(AMRegistry.TENACIOUS_CHEST_BE.get(), c -> new DeviceChestRenderer<>(c, "tenacious"));
         event.registerBlockEntityRenderer(AMRegistry.HOURGLASS_BE.get(), HourglassRenderer::new);
+        event.registerBlockEntityRenderer(AMRegistry.OVERSEER_BE.get(), OverseerRenderer::new);
+        event.registerBlockEntityRenderer(AMRegistry.CONGREGATRIX_BE.get(), CongregatrixRenderer::new);
+        event.registerBlockEntityRenderer(AMRegistry.MENDING_FONT_BE.get(), MendingFontRenderer::new);
     }
 
     /** A vanilla chest drawn with the device's own texture, textures/entity/chest/&lt;name&gt;.png. */

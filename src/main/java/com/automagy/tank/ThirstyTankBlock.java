@@ -40,6 +40,12 @@ import org.jetbrains.annotations.Nullable;
  * click a side with a wand to take its glyph back. Buckets and water bottles fill and empty it as usual.
  */
 public class ThirstyTankBlock extends BaseEntityBlock implements IInteractWithCaster {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     /** Whether a glyph is on each side, so the model can draw it. */
     public static final Map<Direction, BooleanProperty> GLYPH = PipeBlock.PROPERTY_BY_DIRECTION;
     private static final int BOTTLE = 250;

@@ -1,0 +1,51 @@
+{
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 32
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 8
+    }
+  ],
+  "catalyst": {
+    "item": "automagia:crystal_brain_aqua"
+  },
+  "components": [
+    {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    {
+      "item": "automagia:tide_rune"
+    },
+    {
+      "item": "minecraft:prismarine_crystals"
+    },
+    {
+      "item": "automagia:tide_rune"
+    },
+    {
+      "item": "minecraft:nautilus_shell"
+    },
+    {
+      "item": "automagia:tide_rune"
+    }
+  ],
+  "instability": 5,
+  "research": {
+    "entry": "automagia:tidemind"
+  },
+  "result": {
+    "id": "automagia:tidemind"
+  }
+}

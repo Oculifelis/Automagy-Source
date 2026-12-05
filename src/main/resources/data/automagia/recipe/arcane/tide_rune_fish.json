@@ -1,0 +1,28 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "automagia:tide_rune"
+    },
+    {
+      "item": "minecraft:cod"
+    },
+    {
+      "item": "minecraft:cod"
+    }
+  ],
+  "research": {
+    "entry": "automagia:tidemind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:tide_rune_fish"
+  },
+  "vis": 15
+}

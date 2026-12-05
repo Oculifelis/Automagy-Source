@@ -1,7 +1,6 @@
 package com.automagy.archive;
 
 import com.automagy.AMRegistry;
-import com.leclowndu93150.thaumaturge.api.aura.AuraHelper;
 import com.leclowndu93150.thaumaturge.content.device.mirror.BlockEntityMirror;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -27,10 +26,9 @@ import org.jetbrains.annotations.Nullable;
  * The requisition tome. It lists the whole Inventarium and takes orders, which its core hands to taskmasters. It has
  * three slots: an input slot whose items go through the input mirror, and two attuned crystalline eyes, one on the
  * input mirror (used like a melding mirror's eye) and one on the output mirror dispersing mirrors deliver to. Each
- * order costs {@value #VIS_PER_ORDER} vis from the aura. A tally box on it counts what is still on order.
+ * order costs some vis from the aura ({@link TomeOrderCost}). A tally box on it counts what is still on order.
  */
 public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implements TallySource {
-    public static final float VIS_PER_ORDER = 0.5f;
     public static final int INPUT = 0;
     public static final int INPUT_EYE = 1;
     public static final int OUTPUT_EYE = 2;
@@ -56,6 +54,10 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
 
     public RequisitionTomeBlockEntity(BlockPos pos, BlockState state) {
         super(AMRegistry.REQUISITION_TOME_BE.get(), pos, state);
+    }
+
+    protected RequisitionTomeBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     @Override
@@ -108,10 +110,9 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
         if (masters.isEmpty()) {
             return Component.translatable("automagia.tome.no_taskmaster");
         }
-        if (AuraHelper.drainVis(level, worldPosition, VIS_PER_ORDER, true) < VIS_PER_ORDER) {
+        if (!TomeOrderCost.of(getBlockState()).pay(level, worldPosition)) {
             return Component.translatable("automagia.tome.vis_low");
         }
-        AuraHelper.drainVis(level, worldPosition, VIS_PER_ORDER, false);
         int n = 0;
         for (var e : wanted.entrySet()) {
             int left = e.getValue();

@@ -7,7 +7,7 @@
   "column": -4,
   "row": 3,
   "icons": [
-    "automagia:golem_workbench"
+    "automagia:congregatrix"
   ],
   "stages": [
     {
@@ -27,7 +27,9 @@
     },
     {
       "text": "research.automagia.congregatrix.stage_1",
-      "recipes": []
+      "recipes": [
+        "automagia:arcane/congregatrix"
+      ]
     }
   ],
   "note_aspects": [

@@ -3,6 +3,7 @@ package com.automagy;
 import com.automagy.archive.InventariumCoreBlockEntity;
 import com.automagy.block.GreedyChestBlockEntity;
 import com.automagy.block.HourglassBlockEntity;
+import com.automagy.block.RedcrystalBlock;
 import com.automagy.block.VisReaderBlockEntity;
 import com.automagy.golem.EntitySignalBlockEntity;
 import com.automagy.nether.NethermindBlockEntity;
@@ -13,9 +14,11 @@ import com.leclowndu93150.thaumaturge.api.research.IResearchCategory;
 import com.leclowndu93150.thaumaturge.api.spell.SpellNode;
 import com.leclowndu93150.thaumaturge.api.spell.part.SpellPart;
 import com.leclowndu93150.thaumaturge.content.research.PlayerKnowledge;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -23,9 +26,14 @@ import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Save/load round trips of the block entities' state machines, run once the dev server has started when the JVM has
@@ -34,6 +42,8 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
  * and keys that belong to another state must be gone. Logs one {@code SELFTEST PASS} or {@code SELFTEST FAIL} line each.
  */
 final class SelfTest {
+    private static boolean stopping;
+
     private SelfTest() {
     }
 
@@ -42,7 +52,91 @@ final class SelfTest {
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer().registryAccess()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> PickupGateTest.run(e.getServer()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> BehaviourTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.block.ChestTradeTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.entity.PearlDispenseTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> FinalFeaturesTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> FixChecksTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.archive.NegativeCoordsTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.archive.LiveGolemTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.block.RedcrystalStatesTest.run());
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> states(e.getServer().isDedicatedServer()));
+            if (Boolean.getBoolean("automagia.selftest.stop")) {
+                // unattended runs (gradlew runServer -PselftestStop) stop the server once the checks have logged
+                NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+                    int ticks = e.getServer().getTickCount();
+                    if (!stopping && ticks > 100 && (com.automagy.archive.NegativeCoordsTest.done()
+                            && com.automagy.archive.LiveGolemTest.done() || ticks > 24000)) {
+                        stopping = true;
+                        Automagy.LOG.info("SELFTEST DONE, stopping the server");
+                        e.getServer().halt(false);
+                    }
+                });
+            }
         }
+    }
+
+    /** What the redcrystals' block states cost: their count, what is on the heap, and what a copy of them adds to it. */
+    private static void states(boolean measure) {
+        try {
+            int all = 0;
+            int red = 0;
+            int plain = 0;
+            for (Block b : BuiltInRegistries.BLOCK) {
+                int n = b.getStateDefinition().getPossibleStates().size();
+                all += n;
+                if (b instanceof RedcrystalBlock) {
+                    red += n;
+                    plain += n >> RedcrystalBlock.LINKS.length;
+                    Automagy.LOG.info("SELFTEST INFO states {} {}", BuiltInRegistries.BLOCK.getKey(b), n);
+                }
+            }
+            Automagy.LOG.info("SELFTEST INFO states redcrystals {} of {} in all, {} without links", red, all, plain);
+            List<String> heap = histogram();
+            heap.stream().filter(l -> STATE_CLASSES.matcher(l).find()).limit(45).forEach(l -> Automagy.LOG.info("SELFTEST INFO states {}", l));
+            Automagy.LOG.info("SELFTEST INFO states {}", heap.get(heap.size() - 1));
+            if (measure) {
+                for (Block b : List.of(AMRegistry.REDCRYSTAL.get(), AMRegistry.REDCRYSTAL_DIM.get(), AMRegistry.REDCRYSTAL_AMP.get())) {
+                    copyCost(b, true);
+                    copyCost(b, false);
+                }
+            }
+        } catch (Exception ex) {
+            Automagy.LOG.info("SELFTEST INFO states not available: {}", ex.toString());
+        }
+    }
+
+    private static final Pattern STATE_CLASSES = Pattern.compile("block\\.state\\.|Table|ImmutableMap|ImmutableBiMap|ImmutableList|Reference2Object"
+            + "|Property;|Comparable;|lang\\.Object;|StateHolder;|VoxelShape|ArrayVoxel|FluidState|\\[Z|\\[I|MultiPart|multipart|BitSet");
+
+    /** Builds the block's states once more, with or without their links, and logs the bytes the copy holds. */
+    private static void copyCost(Block block, boolean links) throws Exception {
+        long before = total(histogram());
+        StateDefinition.Builder<Block, BlockState> builder = new StateDefinition.Builder<>(block);
+        for (Property<?> p : block.getStateDefinition().getProperties()) {
+            if (links || !Arrays.asList(RedcrystalBlock.LINKS).contains(p)) {
+                builder.add(p);
+            }
+        }
+        StateDefinition<Block, BlockState> copy = builder.create(Block::defaultBlockState, BlockState::new);
+        // what a state caches (shapes, light) once the game has loaded
+        copy.getPossibleStates().forEach(BlockState::initCache);
+        long bytes = total(histogram()) - before;
+        int n = copy.getPossibleStates().size();
+        Automagy.LOG.info("SELFTEST INFO states copy of {} {} links: {} states {} bytes, {} each", BuiltInRegistries.BLOCK.getKey(block),
+                links ? "with" : "without", n, bytes, bytes / n);
+    }
+
+    /** The heap by class after a collection, one line each, the total last. */
+    private static List<String> histogram() throws Exception {
+        String s = (String) java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(
+                new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram",
+                new Object[] {new String[0]}, new String[] {String[].class.getName()});
+        return s.lines().filter(l -> !l.isBlank()).toList();
+    }
+
+    private static long total(List<String> histogram) {
+        String[] parts = histogram.get(histogram.size() - 1).trim().split("\\s+");
+        return Long.parseLong(parts[parts.length - 1]);
     }
 
     private static void run(HolderLookup.Provider reg) {

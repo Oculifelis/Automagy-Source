@@ -1,0 +1,57 @@
+{
+  "category": "automagia:automagy",
+  "name": "research.automagia.tidemind.title",
+  "parents": [
+    "automagia:nethermind",
+    "automagia:dimensionlure"
+  ],
+  "column": 18,
+  "row": -1,
+  "icons": [
+    "automagia:tidemind"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.tidemind.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.tidemind.stage_1",
+      "recipes": [
+        "automagia:arcane/tide_rune",
+        "automagia:infusion/tidemind",
+        "automagia:arcane/tide_rune_sea",
+        "automagia:arcane/tide_rune_rock",
+        "automagia:arcane/tide_rune_celerity",
+        "automagia:arcane/tide_rune_guardian",
+        "automagia:arcane/tide_rune_fish"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 5
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}

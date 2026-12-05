@@ -36,6 +36,8 @@ public class AvaricePearlEntity extends ThrowableItemProjectile {
     private static final double FLIGHT_REACH = 2.5;
     private static final int MISER_STACKS = 10;
     private int gathered;
+    /** Where a dispenser-thrown pearl returns the items it draws. */
+    private Vec3 origin;
 
     public AvaricePearlEntity(EntityType<? extends AvaricePearlEntity> type, Level level) {
         super(type, level);
@@ -44,6 +46,15 @@ public class AvaricePearlEntity extends ThrowableItemProjectile {
     public AvaricePearlEntity(Level level, LivingEntity thrower, ItemStack stack) {
         super(AMRegistry.AVARICE_PEARL_ENTITY.get(), thrower, level);
         setItem(stack);
+    }
+
+    public AvaricePearlEntity(Level level, double x, double y, double z, ItemStack stack) {
+        super(AMRegistry.AVARICE_PEARL_ENTITY.get(), x, y, z, level);
+        setItem(stack);
+    }
+
+    public void setOrigin(Vec3 origin) {
+        this.origin = origin;
     }
 
     @Override
@@ -106,6 +117,12 @@ public class AvaricePearlEntity extends ThrowableItemProjectile {
                 shatter(server, thrower);
             }
         }
+        if (owner == null && origin != null && !miser()) {
+            for (ItemEntity item : nearby(LANDING_REACH)) {
+                item.setPos(origin.x, origin.y + 0.25, origin.z);
+                item.setDeltaMovement(Vec3.ZERO);
+            }
+        }
         if (!shattered) {
             ItemStack back = getItem().copyWithCount(1);
             if (owner instanceof Player player && player.isAlive()) {
@@ -120,6 +137,14 @@ public class AvaricePearlEntity extends ThrowableItemProjectile {
 
     private void shatter(ServerLevel server, LivingEntity thrower) {
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8f, 1.2f);
+        if (random.nextFloat() < 0.5f) {
+            net.minecraft.world.entity.monster.EnderMan ender = EntityType.ENDERMAN.create(server);
+            if (ender != null) {
+                ender.moveTo(getX() + (random.nextDouble() - 0.5) * 4, getY(),
+                        getZ() + (random.nextDouble() - 0.5) * 4, random.nextFloat() * 360f, 0f);
+                server.addFreshEntity(ender);
+            }
+        }
         ItemStack shards = new ItemStack(AMRegistry.SHATTERED_AVARICE_PEARL.get());
         if (thrower instanceof ServerPlayer player) {
             player.getInventory().placeItemBackInInventory(shards);

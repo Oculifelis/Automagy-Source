@@ -1,6 +1,7 @@
 package com.automagy.archive;
 
 import com.automagy.AMRegistry;
+import com.automagy.menu.TomeSlots;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -20,6 +21,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import com.automagy.port.ItemResource;
+import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * are sent once, when it opens. On a tome, clicking an item changes the amount on the sheet (the same arithmetic runs
  * on both sides) and Order sends the sheet to the core.
  */
+@IPNPlayerSideOnly
 public class ArchiveMenu extends AbstractContainerMenu {
     public static final int ORDER = 0;
     public static final int COLUMNS = 9;
@@ -58,28 +61,18 @@ public class ArchiveMenu extends AbstractContainerMenu {
         this.tomeBe = tomeBe;
         this.sheet = new int[all.size()];
         if (tome) {
-            addSlot(new Slot(tomeSlots, RequisitionTomeBlockEntity.INPUT, 8, 116));
+            addSlot(new TomeSlots.Input(tomeSlots, RequisitionTomeBlockEntity.INPUT, 8, 108));
             for (int i = 1; i < 3; i++) {
-                addSlot(new Slot(tomeSlots, i, 8 + i * 18, 116) {
-                    @Override
-                    public boolean mayPlace(ItemStack stack) {
-                        return stack.is(AMRegistry.CRYSTALLINE_EYE.get());
-                    }
-
-                    @Override
-                    public int getMaxStackSize() {
-                        return 1;
-                    }
-                });
+                addSlot(new TomeSlots.Eye(tomeSlots, i, 8 + i * 18, 108));
             }
         }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inv, col + row * 9 + 9, 8 + col * 18, 140 + row * 18));
+                addSlot(new Slot(inv, col + row * 9 + 9, 8 + col * 18, 139 + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inv, col, 8 + col * 18, 198));
+            addSlot(new Slot(inv, col, 8 + col * 18, 197));
         }
     }
 
@@ -107,14 +100,14 @@ public class ArchiveMenu extends AbstractContainerMenu {
         });
     }
 
-    private static List<Entry> entries(Map<ItemResource, Integer> counts) {
+    static List<Entry> entries(Map<ItemResource, Integer> counts) {
         List<Entry> out = new ArrayList<>();
         counts.forEach((res, n) -> out.add(new Entry(res.toStack(1), n)));
         out.sort(Comparator.comparing((Entry e) -> e.item().getHoverName().getString()).thenComparing(e -> -e.stored()));
         return out;
     }
 
-    private static void write(RegistryFriendlyByteBuf buf, List<Entry> list) {
+    static void write(RegistryFriendlyByteBuf buf, List<Entry> list) {
         buf.writeVarInt(list.size());
         for (Entry e : list) {
             ItemStack.STREAM_CODEC.encode(buf, e.item());
@@ -122,7 +115,7 @@ public class ArchiveMenu extends AbstractContainerMenu {
         }
     }
 
-    private static List<Entry> read(RegistryFriendlyByteBuf buf) {
+    static List<Entry> read(RegistryFriendlyByteBuf buf) {
         int n = buf.readVarInt();
         List<Entry> out = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
@@ -222,5 +215,30 @@ public class ArchiveMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
+    }
+
+    /** A count short enough for one slot: 999, 3.2k, 12k, 123k, 1.2M, 12M. Rounds down, so it never shows more than is held. */
+    public static String compact(int n) {
+        if (n < 1000) {
+            return Integer.toString(n);
+        }
+        if (n < 10_000) {
+            return tenths(n, 1000) + "k";
+        }
+        if (n < 1_000_000) {
+            return n / 1000 + "k";
+        }
+        if (n < 10_000_000) {
+            return tenths(n, 1_000_000) + "M";
+        }
+        if (n < 1_000_000_000) {
+            return n / 1_000_000 + "M";
+        }
+        return tenths(n, 1_000_000_000) + "B";
+    }
+
+    private static String tenths(int n, int unit) {
+        int t = (int) ((long) n * 10 / unit);
+        return t % 10 == 0 ? Integer.toString(t / 10) : t / 10 + "." + t % 10;
     }
 }

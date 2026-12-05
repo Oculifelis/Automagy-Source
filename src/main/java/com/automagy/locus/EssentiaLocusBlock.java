@@ -28,6 +28,12 @@ import org.jetbrains.annotations.Nullable;
  * reads its total.
  */
 public class EssentiaLocusBlock extends BaseEntityBlock {
+
+    /** BaseEntityBlock on 1.21.1 hides the block model unless this says otherwise. */
+    @Override
+    protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState state) {
+        return net.minecraft.world.level.block.RenderShape.MODEL;
+    }
     public EssentiaLocusBlock(Properties properties) {
         super(properties);
     }

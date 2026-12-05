@@ -1,0 +1,111 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "twilightforest"
+    }
+  ],
+  "vis": "thaumaturge:terra",
+  "vis_cost": 10,
+  "lure_through": "air",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 1
+    },
+    {
+      "type": "summon",
+      "entity": "twilightforest:redcap",
+      "every": 3
+    }
+  ],
+  "runes": {
+    "automagia:dusk_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "twilightforest:twilight_oak_log",
+          "weight": 6
+        },
+        {
+          "block": "twilightforest:twilight_oak_leaves",
+          "weight": 4
+        },
+        {
+          "block": "minecraft:podzol",
+          "weight": 4
+        },
+        {
+          "block": "twilightforest:mazestone",
+          "weight": 2
+        },
+        {
+          "block": "twilightforest:liveroot_block",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:herba",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:duskmind"
+    },
+    "automagia:dusk_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "twilightforest:mazestone",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:duskmind"
+    },
+    "automagia:dusk_rune_beast": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "twilightforest:deer"
+        },
+        {
+          "entity": "twilightforest:bighorn_sheep"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 10,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:herba",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:duskmind"
+    }
+  }
+}

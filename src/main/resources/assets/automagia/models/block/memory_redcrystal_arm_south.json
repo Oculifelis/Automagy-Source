@@ -1,0 +1,6 @@
+{
+  "parent": "automagia:block/redcrystal_arm_base_south",
+  "textures": {
+    "crystal": "automagia:block/memory_redcrystal"
+  }
+}

@@ -28,7 +28,7 @@ public class GolemLinkerItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         var level = context.getLevel();
-        var pos = context.getClickedPos();
+        var pos = CongregatrixBlock.devicePos(context.getLevel(), context.getClickedPos());
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
         if (level.isClientSide()) {
