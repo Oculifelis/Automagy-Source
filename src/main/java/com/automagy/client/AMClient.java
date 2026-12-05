@@ -37,6 +37,11 @@ public final class AMClient {
                 new Material(Identifier.fromNamespaceAndPath(Automagy.MODID, "block/vishroom_soup_flow")), new Material(Identifier.withDefaultNamespace("block/water_overlay")),
                 net.neoforged.neoforge.client.fluid.FluidTintSources.constant(0xFFFFFFFF), FluidTextures.macroStill(still)),
                 AMRegistry.VISHROOM_SOUP, AMRegistry.VISHROOM_SOUP_FLOWING);
+        // already coloured, so the tint stays white
+        event.register(new FluidModel.Unbaked(new Material(Automagy.id("block/concentrate_still")),
+                new Material(Automagy.id("block/concentrate_flow")), null,
+                net.neoforged.neoforge.client.fluid.FluidTintSources.constant(0xFFFFFFFF), null),
+                AMRegistry.CONCENTRATE, AMRegistry.CONCENTRATE_FLOWING);
     }
 
 
@@ -44,7 +49,9 @@ public final class AMClient {
     static void screens(RegisterMenuScreensEvent event) {
         event.register(AMRegistry.RUNIC_LIST_MENU.get(), RunicListScreen::new);
         event.register(AMRegistry.GOLEM_WORKBENCH_MENU.get(), GolemWorkbenchScreen::new);
+        event.register(AMRegistry.OVERSEER_MENU.get(), OverseerScreen::new);
         event.register(AMRegistry.ARCHIVE_MENU.get(), ArchiveScreen::new);
+        event.register(AMRegistry.GREATER_TOME_MENU.get(), GreaterTomeScreen::new);
         event.register(AMRegistry.FOCUS_CRAFTING_MENU.get(), FocusCraftingScreen::new);
     }
 
@@ -74,6 +81,9 @@ public final class AMClient {
         event.registerBlockEntityRenderer(AMRegistry.EAGER_CHEST_BE.get(), c -> new DeviceChestRenderer<>(c, "eager"));
         event.registerBlockEntityRenderer(AMRegistry.TENACIOUS_CHEST_BE.get(), c -> new DeviceChestRenderer<>(c, "tenacious"));
         event.registerBlockEntityRenderer(AMRegistry.HOURGLASS_BE.get(), HourglassRenderer::new);
+        event.registerBlockEntityRenderer(AMRegistry.OVERSEER_BE.get(), OverseerRenderer::new);
+        event.registerBlockEntityRenderer(AMRegistry.CONGREGATRIX_BE.get(), CongregatrixRenderer::new);
+        event.registerBlockEntityRenderer(AMRegistry.MENDING_FONT_BE.get(), MendingFontRenderer::new);
     }
 
     /** A vanilla chest drawn with the device's own texture, textures/entity/chest/&lt;name&gt;.png. */

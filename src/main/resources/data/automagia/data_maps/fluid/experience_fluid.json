@@ -1,0 +1,10 @@
+{
+  "values": {
+    "automagia:concentrate": {
+      "mb_per_point": 20
+    },
+    "#c:experience": {
+      "mb_per_point": 20
+    }
+  }
+}

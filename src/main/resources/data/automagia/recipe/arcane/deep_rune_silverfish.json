@@ -1,0 +1,22 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    "automagia:deep_rune",
+    "minecraft:stone_bricks",
+    "minecraft:stone_bricks"
+  ],
+  "research": {
+    "entry": "automagia:deepmind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:deep_rune_silverfish"
+  },
+  "vis": 15
+}

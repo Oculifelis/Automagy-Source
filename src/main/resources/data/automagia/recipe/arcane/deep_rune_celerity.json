@@ -1,0 +1,22 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    "automagia:deep_rune",
+    "minecraft:sugar",
+    "minecraft:sugar"
+  ],
+  "research": {
+    "entry": "automagia:deepmind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:deep_rune_celerity"
+  },
+  "vis": 15
+}

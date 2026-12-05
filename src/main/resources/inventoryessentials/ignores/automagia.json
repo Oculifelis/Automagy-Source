@@ -1,0 +1,11 @@
+{
+  "ignoredSlotClasses": [
+    "com.automagy.menu.TomeSlots$Input",
+    "com.automagy.menu.TomeSlots$Eye",
+    "com.automagy.golem.OverseerMenu$Focus",
+    "com.automagy.golem.GolemWorkbenchMenu$Ghost",
+    "com.automagy.menu.RunicListMenu$Ghost",
+    "com.automagy.menu.RunicListMenu$Locked",
+    "com.automagy.focus.FocusCraftingMenu$Result"
+  ]
+}

@@ -7,7 +7,7 @@
   "column": -6,
   "row": 1,
   "icons": [
-    "thaumaturge:golem_bell"
+    "automagia:overseer"
   ],
   "stages": [
     {
@@ -27,7 +27,12 @@
     },
     {
       "text": "research.automagia.overseer.stage_1",
-      "recipes": []
+      "recipes": [
+        "automagia:arcane/overseer",
+        "automagia:arcane/brass_range_focus",
+        "automagia:arcane/thaumium_range_focus",
+        "automagia:arcane/void_range_focus"
+      ]
     }
   ],
   "note_aspects": [

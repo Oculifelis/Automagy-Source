@@ -2,6 +2,7 @@ package com.automagy.compat;
 
 import com.automagy.AMRegistry;
 import com.automagy.Automagy;
+import com.automagy.client.GreaterTomeScreen;
 import com.automagy.infusion.InfusionEnchantingRecipe;
 import com.leclowndu93150.thaumaturge.registry.TTItems;
 import java.util.List;
@@ -34,6 +35,7 @@ public final class AMJeiPlugin implements IModPlugin {
             Map.entry("magic_hourglass", "magic_hourglass"), Map.entry("redcrystal", "redcrystal"),
             Map.entry("redcrystal_amp", "redcrystal_amp"), Map.entry("redcrystal_dim", "redcrystal_dim"),
             Map.entry("redcrystal_dense", "redcrystal_dense"), Map.entry("redcrystal_res", "redcrystal_res"),
+            Map.entry("memory_redcrystal", "memory_redcrystal"), Map.entry("mercatus_amalgam", "eager_chest"),
             Map.entry("redcrystal_merc", "redcrystal_merc"), Map.entry("remote_comparator", "remote_comparator"),
             Map.entry("crystalline_eye", "remote_comparator"), Map.entry("vis_reader", "vis_reader"),
             Map.entry("sliver_aer", "slivers"), Map.entry("sliver_ignis", "slivers"), Map.entry("sliver_aqua", "slivers"),
@@ -60,6 +62,8 @@ public final class AMJeiPlugin implements IModPlugin {
             Map.entry("crystal_brain_perditio", "crystal_brain"), Map.entry("golem_linker", "golem_linker"),
             Map.entry("golem_inhibitor", "golem_inhibitor"), Map.entry("entity_eye", "entity_signal"),
             Map.entry("entity_signal", "entity_signal"), Map.entry("golem_workbench", "golem_workbench"),
+            Map.entry("overseer", "overseer"), Map.entry("congregatrix", "congregatrix"),
+            Map.entry("brass_range_focus", "overseer"), Map.entry("thaumium_range_focus", "overseer"), Map.entry("void_range_focus", "overseer"),
             Map.entry("workbench_upgrade_aer", "workbench_upgrades"),
             Map.entry("workbench_upgrade_ignis", "workbench_upgrades"),
             Map.entry("workbench_upgrade_aqua", "workbench_upgrades"),
@@ -71,7 +75,8 @@ public final class AMJeiPlugin implements IModPlugin {
             Map.entry("inventarium_core", "inventarium"), Map.entry("unseen_scribe", "inventarium"),
             Map.entry("ensorcelled_bookshelf", "inventarium_extra"), Map.entry("scrivener_oculus", "inventarium_pointer"),
             Map.entry("memory_block", "inventarium_delivery"), Map.entry("golem_taskmaster", "inventarium_delivery"),
-            Map.entry("requisition_tome", "inventarium_delivery"), Map.entry("dispersing_mirror", "mirror_multidest"),
+            Map.entry("requisition_tome", "inventarium_delivery"),
+            Map.entry("greater_requisition_tome", "greater_requisition_tome"), Map.entry("dispersing_mirror", "mirror_multidest"),
             Map.entry("ender_disjunction_ring", "ender_disjunction"),
             Map.entry("lesser_ender_disjunction_ring", "ender_disjunction"),
             Map.entry("runed_obsidian", "nethermind"), Map.entry("runed_obsidian_rock", "nethermind"),
@@ -85,7 +90,9 @@ public final class AMJeiPlugin implements IModPlugin {
             Map.entry("ember_heart", "nethermind"), Map.entry("dimensional_lure", "dimensionlure"),
             Map.entry("siren_lure", "moblure"), Map.entry("amnesiac_stone", "amnesiastone"),
             Map.entry("soul_stone", "xpstone"), Map.entry("concentrate_jar", "xpstone"),
-            Map.entry("concentrate_phial", "xpstone"));
+            Map.entry("concentrate_phial", "xpstone"),
+            Map.entry("mending_font", "mending_font"),
+            Map.entry("sensor_brain", "sensor_brain"));
 
     @Override
     public Identifier getPluginUid() {
@@ -93,6 +100,17 @@ public final class AMJeiPlugin implements IModPlugin {
     }
 
     private static final IRecipeType<JeiKit.Conversion> INFUSION_ENCHANTING = JeiKit.type(Automagy.id("infusion_enchanting"));
+
+    @Override
+    public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        registration.addGuiContainerHandler(GreaterTomeScreen.class,
+                new mezz.jei.api.gui.handlers.IGuiContainerHandler<GreaterTomeScreen>() {
+                    @Override
+                    public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(GreaterTomeScreen screen) {
+                        return screen.extraAreas();
+                    }
+                });
+    }
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
@@ -125,5 +143,34 @@ public final class AMJeiPlugin implements IModPlugin {
         }).toList());
         INFO.forEach((name, research) -> BuiltInRegistries.ITEM.getOptional(Automagy.id(name)).ifPresent(item ->
                 registration.addIngredientInfo(item, Component.translatable("research.automagia." + research + ".stage_1"))));
+        // each Mind and its runes point at the Mind's own research; a Mind for an absent mod shows nothing
+        AMRegistry.MINDS.forEach((mind, block) -> {
+            if (!present(mind)) {
+                return;
+            }
+            Component text = Component.translatable("research.automagia." + mind + ".stage_1");
+            registration.addIngredientInfo(block.get().asItem(), text);
+            AMRegistry.MIND_RUNES.get(mind).values().forEach(r -> registration.addIngredientInfo(r.get().asItem(), text));
+        });
+    }
+
+    private static boolean present(String mind) {
+        String mod = AMRegistry.MIND_MODS.get(mind);
+        return mod.isEmpty() || net.neoforged.fml.ModList.get().isLoaded(mod);
+    }
+
+    /** Hides the blocks of Minds whose mod is not installed. */
+    @Override
+    public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
+        List<ItemStack> absent = new java.util.ArrayList<>();
+        AMRegistry.MINDS.forEach((mind, block) -> {
+            if (!present(mind)) {
+                absent.add(new ItemStack(block.get()));
+                AMRegistry.MIND_RUNES.get(mind).values().forEach(r -> absent.add(new ItemStack(r.get())));
+            }
+        });
+        if (!absent.isEmpty()) {
+            runtime.getIngredientManager().removeIngredientsAtRuntime(mezz.jei.api.constants.VanillaTypes.ITEM_STACK, absent);
+        }
     }
 }

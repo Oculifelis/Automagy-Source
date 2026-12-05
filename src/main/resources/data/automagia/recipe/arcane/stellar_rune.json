@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "aerialhell"
+    }
+  ],
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    }
+  ],
+  "key": {
+    "O": "aerialhell:stellar_stone",
+    "S": "automagia:sliver_aer"
+  },
+  "pattern": [
+    "OOO",
+    "OSO",
+    "OOO"
+  ],
+  "research": {
+    "entry": "automagia:stellarmind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:stellar_rune",
+    "count": 8
+  },
+  "vis": 20
+}

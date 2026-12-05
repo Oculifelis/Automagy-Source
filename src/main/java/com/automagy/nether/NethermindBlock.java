@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
-/** The Nethermind block: a wand starts it (paying vis from the wand) or stops it. */
+/** The Nethermind block, and every other Mind's: a wand starts it (paying vis from the wand) or stops it. */
 public class NethermindBlock extends BaseEntityBlock implements IInteractWithCaster {
     private static final float START_VIS = 20f;
 
@@ -38,7 +38,11 @@ public class NethermindBlock extends BaseEntityBlock implements IInteractWithCas
 
     @Override
     public <E extends BlockEntity> @Nullable BlockEntityTicker<E> getTicker(Level level, BlockState state, BlockEntityType<E> type) {
-        return level.isClientSide() ? null : createTickerHelper(type, AMRegistry.NETHERMIND_BE.get(), NethermindBlockEntity::serverTick);
+        if (level.isClientSide()) {
+            return null;
+        }
+        BlockEntityType<NethermindBlockEntity> mine = state.is(AMRegistry.NETHERMIND.get()) ? AMRegistry.NETHERMIND_BE.get() : AMRegistry.MIND_BE.get();
+        return createTickerHelper(type, mine, NethermindBlockEntity::serverTick);
     }
 
     @Override
@@ -49,9 +53,9 @@ public class NethermindBlock extends BaseEntityBlock implements IInteractWithCas
         if (!level.isClientSide()) {
             if (mind.active()) {
                 mind.stop();
-                player.sendOverlayMessage(Component.translatable("automagia.nethermind.stopped"));
+                player.sendOverlayMessage(Component.translatable(mind.messages() + "stopped"));
             } else if (mind.survey().problem() == null && !caster.consumeVis(stack, player, START_VIS, false, true)) {
-                player.sendOverlayMessage(Component.translatable("automagia.nethermind.noVis"));
+                player.sendOverlayMessage(Component.translatable(mind.messages() + "noVis"));
             } else {
                 String key = mind.start();
                 if (mind.active()) {

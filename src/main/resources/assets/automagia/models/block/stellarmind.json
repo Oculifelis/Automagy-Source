@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "side": "automagia:block/mind/stellarmind_core",
+    "top": "automagia:block/mind/stellarmind_core_top",
+    "bottom": "automagia:block/mind/stellarmind_core_top"
+  }
+}

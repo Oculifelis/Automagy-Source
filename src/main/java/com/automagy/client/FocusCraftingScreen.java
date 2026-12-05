@@ -15,10 +15,11 @@ public class FocusCraftingScreen extends AbstractContainerScreen<FocusCraftingMe
 
     public FocusCraftingScreen(FocusCraftingMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 190, 234);
-        titleLabelX = 8;
-        titleLabelY = 4;
-        inventoryLabelX = 16;
-        inventoryLabelY = 140;
+    }
+
+    /** No title or inventory label, like Thaumaturge's arcane workbench screen. */
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
     }
 
     @Override

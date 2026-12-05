@@ -1,0 +1,22 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:perditio",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    "automagia:end_rune",
+    "minecraft:popped_chorus_fruit",
+    "minecraft:popped_chorus_fruit"
+  ],
+  "research": {
+    "entry": "automagia:endmind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:end_rune_purpur"
+  },
+  "vis": 15
+}

@@ -1,0 +1,23 @@
+{
+  "vis": "thaumaturge:aqua",
+  "vis_cost": 10,
+  "lure_through": "water",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 1
+    },
+    {
+      "type": "effect",
+      "effect": "minecraft:mining_fatigue",
+      "duration": 600,
+      "radius": 16
+    },
+    {
+      "type": "sound",
+      "sound": "minecraft:entity.elder_guardian.curse",
+      "amount": 0.6
+    }
+  ],
+  "ambient": "minecraft:block.conduit.ambient"
+}

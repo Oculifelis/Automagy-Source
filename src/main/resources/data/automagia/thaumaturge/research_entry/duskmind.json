@@ -1,0 +1,60 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "twilightforest"
+    }
+  ],
+  "category": "automagia:automagy",
+  "name": "research.automagia.duskmind.title",
+  "parents": [
+    "automagia:nethermind",
+    "automagia:dimensionlure"
+  ],
+  "column": 20,
+  "row": 1,
+  "icons": [
+    "automagia:duskmind"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.duskmind.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.duskmind.stage_1",
+      "recipes": [
+        "automagia:arcane/dusk_rune",
+        "automagia:infusion/duskmind",
+        "automagia:arcane/dusk_rune_rock",
+        "automagia:arcane/dusk_rune_beast"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 5
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}

@@ -18,6 +18,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -49,6 +50,7 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
 
     private final Map<Kind, LinkedHashSet<BlockPos>> nodes = new EnumMap<>(Kind.class);
     private final Map<BlockPos, List<ItemStackCount>> earmarks = new HashMap<>();
+    private final SentItems sent = new SentItems();
     private boolean formed;
     private boolean preferred;
     private int capacity;
@@ -271,6 +273,66 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
         return out;
     }
 
+    // ---- what workbenches have sent out since the scribes read
+
+    /** Whether one of its scribes reads the container at this position. */
+    public boolean reads(BlockPos pos) {
+        for (UnseenScribeBlockEntity s : scribes()) {
+            if (s.core() == this && s.reads(pos)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** False while a loaded scribe of this core has not read anything yet (since the world loaded or it was linked). */
+    boolean counted() {
+        for (UnseenScribeBlockEntity s : scribes()) {
+            if (s.core() == this && !s.hasRead()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether something sent through a melding mirror can be expected to show up in a reading. */
+    public boolean expectsThroughMirror(Item item) {
+        return !sent.lost(item) && !scribes().isEmpty();
+    }
+
+    public void sentToChest(BlockPos pos, Item item, int count) {
+        sent.chest(pos, item, count);
+    }
+
+    public void sentThroughMirror(Item item, int count) {
+        sent.mirror(item, count, level.getGameTime());
+        setChanged();
+    }
+
+    /** How many of each item were sent out and not read yet. */
+    Map<Item, Integer> sentCounts() {
+        return sent.counted(this::reads, !scribes().isEmpty(), level.getGameTime());
+    }
+
+    void onRead(Set<BlockPos> at, @Nullable Map<ItemResource, Integer> before, Map<ItemResource, Integer> after) {
+        boolean flights = sent.hasFlights();
+        sent.scanned(at, before == null ? null : plain(before), plain(after), level.getGameTime());
+        if (flights) {
+            setChanged();
+        }
+    }
+
+    /** Amounts by item, of the stacks that have nothing but their item's own components. */
+    static Map<Item, Integer> plain(Map<ItemResource, Integer> amounts) {
+        Map<Item, Integer> out = new HashMap<>();
+        amounts.forEach((res, n) -> {
+            if (GreaterRequisitionTomeBlockEntity.plain(res)) {
+                out.merge(res.getItem(), n, Integer::sum);
+            }
+        });
+        return out;
+    }
+
     @Override
     public void tally(ObjIntConsumer<ItemResource> out) {
         if (formed) {
@@ -314,7 +376,7 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, InventariumCoreBlockEntity be) {
-        if (level.getGameTime() % 40 == pos.asLong() % 40 && be.formed) {
+        if (level.getGameTime() % 40 == Math.floorMod(pos.asLong(), 40) && be.formed) {
             be.form();
         }
     }
@@ -349,6 +411,7 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
             set.clear();
             in.read(k.getSerializedName(), BlockPos.CODEC.listOf()).ifPresent(set::addAll);
         }
+        sent.load(in.read("sent", SentItems.Saved.CODEC.listOf()).orElse(List.of()));
     }
 
     @Override
@@ -356,6 +419,9 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
         super.saveAdditional(out);
         out.putBoolean("formed", formed);
         out.putBoolean("preferred", preferred);
+        if (sent.hasFlights()) {
+            out.store("sent", SentItems.Saved.CODEC.listOf(), sent.save());
+        }
         if (formed) {
             out.putInt("capacity", capacity);
             out.putInt("clusters", clusters);

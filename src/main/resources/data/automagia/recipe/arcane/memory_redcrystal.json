@@ -1,0 +1,25 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    "automagia:redcrystal",
+    "automagia:redcrystal",
+    "automagia:redcrystal",
+    "automagia:redcrystal",
+    "automagia:sliver_ordo"
+  ],
+  "research": {
+    "entry": "automagia:memory_redcrystal",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:memory_redcrystal",
+    "count": 4
+  },
+  "vis": 10
+}

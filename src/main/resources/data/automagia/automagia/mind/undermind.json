@@ -1,0 +1,121 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "undergarden"
+    }
+  ],
+  "vis": "thaumaturge:terra",
+  "vis_cost": 10,
+  "lure_through": "air",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 1
+    },
+    {
+      "type": "effect",
+      "effect": "minecraft:nausea",
+      "duration": 200,
+      "radius": 16
+    },
+    {
+      "type": "summon",
+      "entity": "undergarden:rotling",
+      "every": 3
+    }
+  ],
+  "runes": {
+    "automagia:under_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "undergarden:depthrock",
+          "weight": 10
+        },
+        {
+          "block": "undergarden:deepsoil",
+          "weight": 4
+        },
+        {
+          "block": "undergarden:coarse_deepsoil",
+          "weight": 2
+        },
+        {
+          "block": "undergarden:shiverstone",
+          "weight": 2
+        },
+        {
+          "block": "undergarden:tremblecrust",
+          "weight": 1
+        },
+        {
+          "block": "undergarden:depthrock_cloggrum_ore",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:tenebrae",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:undermind"
+    },
+    "automagia:under_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "undergarden:depthrock",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:undermind"
+    },
+    "automagia:under_rune_beast": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "undergarden:dweller"
+        },
+        {
+          "entity": "undergarden:scintling"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 10,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:tenebrae",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:undermind"
+    }
+  }
+}

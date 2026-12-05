@@ -1,0 +1,23 @@
+{
+  "vis": "thaumaturge:terra",
+  "vis_cost": 10,
+  "lure_through": "air",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 1
+    },
+    {
+      "type": "effect",
+      "effect": "minecraft:darkness",
+      "duration": 240,
+      "radius": 16
+    },
+    {
+      "type": "sound",
+      "sound": "minecraft:block.sculk_shrieker.shriek",
+      "amount": 0.8
+    }
+  ],
+  "ambient": "minecraft:block.sculk_sensor.clicking"
+}

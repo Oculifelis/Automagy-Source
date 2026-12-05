@@ -1,0 +1,22 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    "automagia:deep_rune",
+    "minecraft:cobblestone",
+    "minecraft:cobblestone"
+  ],
+  "research": {
+    "entry": "automagia:deepmind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:deep_rune_rock"
+  },
+  "vis": 15
+}

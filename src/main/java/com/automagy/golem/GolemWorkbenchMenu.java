@@ -1,6 +1,7 @@
 package com.automagy.golem;
 
 import com.automagy.AMRegistry;
+import com.automagy.menu.MachineSlot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.Container;
@@ -14,12 +15,14 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import org.anti_ad.mc.ipn.api.IPNPlayerSideOnly;
 
 /**
  * The golem's workbench on a large chest's background: the top three rows are the patterns (three 3x3 grids side by
  * side, the second and third open with fire upgrades), the bottom three the storage. Pattern slots hold copies, like a
  * runic list: click one with an item to write it there, with an empty hand to erase it.
  */
+@IPNPlayerSideOnly
 public class GolemWorkbenchMenu extends AbstractContainerMenu {
     private static final int GHOSTS = GolemWorkbenchBlockEntity.PATTERNS * 9;
     private static final int STORE_END = GHOSTS + GolemWorkbenchBlockEntity.STORAGE;
@@ -105,9 +108,14 @@ public class GolemWorkbenchMenu extends AbstractContainerMenu {
     }
 
     /** A place in a pattern: shows a copy, takes nothing, gives nothing. */
-    private static class Ghost extends Slot {
+    public static final class Ghost extends MachineSlot {
         Ghost(Container container, int index, int x, int y) {
             super(container, index, x, y);
+        }
+
+        @Override
+        public boolean virtual() {
+            return true;
         }
 
         @Override

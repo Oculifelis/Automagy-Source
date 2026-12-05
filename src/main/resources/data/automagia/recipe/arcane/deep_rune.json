@@ -1,0 +1,27 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "key": {
+    "O": "minecraft:polished_deepslate",
+    "S": "automagia:sliver_terra"
+  },
+  "pattern": [
+    "OOO",
+    "OSO",
+    "OOO"
+  ],
+  "research": {
+    "entry": "automagia:deepmind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:deep_rune",
+    "count": 8
+  },
+  "vis": 20
+}

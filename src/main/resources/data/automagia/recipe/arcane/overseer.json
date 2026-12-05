@@ -1,0 +1,32 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    }
+  ],
+  "key": {
+    "E": "minecraft:ender_eye",
+    "P": "thaumaturge:plate_brass",
+    "B": "automagia:crystal_brain_ordo",
+    "W": "thaumaturge:plank_greatwood"
+  },
+  "pattern": [
+    " E ",
+    "PBP",
+    "WWW"
+  ],
+  "research": {
+    "entry": "automagia:overseer",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:overseer"
+  },
+  "vis": 40
+}

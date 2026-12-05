@@ -1,0 +1,21 @@
+{
+  "vis": "thaumaturge:ignis",
+  "vis_cost": 10,
+  "lure_through": "air",
+  "ambient": "minecraft:block.portal.ambient",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 2
+    },
+    {
+      "type": "sound",
+      "sound": "minecraft:block.portal.trigger",
+      "amount": 0.4
+    },
+    {
+      "type": "extra_spawn",
+      "amount": 1
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "type": "thaumaturge:crucible",
+  "aspects": [
+    {
+      "aspect": "thaumaturge:desiderium",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:metallum",
+      "amount": 2
+    },
+    {
+      "aspect": "thaumaturge:permutatio",
+      "amount": 2
+    }
+  ],
+  "catalyst": "thaumaturge:quicksilver",
+  "research": {
+    "entry": "automagia:eager_chest"
+  },
+  "result": {
+    "id": "automagia:mercatus_amalgam",
+    "count": 1
+  }
+}

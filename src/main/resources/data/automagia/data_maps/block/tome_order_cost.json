@@ -1,0 +1,10 @@
+{
+  "values": {
+    "automagia:requisition_tome": {
+      "vis": 0.5
+    },
+    "automagia:greater_requisition_tome": {
+      "vis": 0.5
+    }
+  }
+}

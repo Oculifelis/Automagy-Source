@@ -1,0 +1,22 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    "automagia:tide_rune",
+    "minecraft:prismarine_crystals",
+    "minecraft:prismarine_crystals"
+  ],
+  "research": {
+    "entry": "automagia:tidemind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:tide_rune_guardian"
+  },
+  "vis": 15
+}

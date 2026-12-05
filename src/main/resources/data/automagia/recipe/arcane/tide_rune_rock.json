@@ -1,0 +1,22 @@
+{
+  "type": "thaumaturge:arcane_workbench_shapeless",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 1
+    }
+  ],
+  "ingredients": [
+    "automagia:tide_rune",
+    "minecraft:cobblestone",
+    "minecraft:cobblestone"
+  ],
+  "research": {
+    "entry": "automagia:tidemind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:tide_rune_rock"
+  },
+  "vis": 15
+}

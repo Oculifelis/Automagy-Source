@@ -41,7 +41,7 @@ public class MeldingMirrorBlockEntity extends BlockEntity {
         return eye;
     }
 
-    void setEye(ItemStack stack) {
+    public void setEye(ItemStack stack) {
         eye = stack;
         setChanged();
     }

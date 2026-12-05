@@ -1,0 +1,43 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "twilightforest"
+    }
+  ],
+  "type": "thaumaturge:infusion",
+  "aspects": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 32
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 16
+    },
+    {
+      "aspect": "thaumaturge:praecantatio",
+      "amount": 8
+    }
+  ],
+  "catalyst": "automagia:crystal_brain_terra",
+  "components": [
+    "twilightforest:naga_scale",
+    "automagia:dusk_rune",
+    "twilightforest:torchberries",
+    "automagia:dusk_rune",
+    "twilightforest:raven_feather",
+    "automagia:dusk_rune"
+  ],
+  "instability": 5,
+  "research": {
+    "entry": "automagia:duskmind"
+  },
+  "result": {
+    "id": "automagia:duskmind"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "variants": {
+    "facing=up,look=north": {
+      "model": "automagia:block/overseer"
+    },
+    "facing=up,look=east": {
+      "model": "automagia:block/overseer",
+      "y": 90
+    },
+    "facing=up,look=south": {
+      "model": "automagia:block/overseer",
+      "y": 180
+    },
+    "facing=up,look=west": {
+      "model": "automagia:block/overseer",
+      "y": 270
+    },
+    "facing=down,look=north": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 180,
+      "y": 180
+    },
+    "facing=down,look=east": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 180,
+      "y": 180
+    },
+    "facing=down,look=south": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 180,
+      "y": 180
+    },
+    "facing=down,look=west": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,look=north": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90
+    },
+    "facing=north,look=east": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90
+    },
+    "facing=north,look=south": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90
+    },
+    "facing=north,look=west": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90
+    },
+    "facing=south,look=north": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,look=east": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,look=south": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,look=west": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,look=north": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,look=east": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,look=south": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,look=west": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,look=north": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,look=east": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,look=south": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,look=west": {
+      "model": "automagia:block/overseer_mounted",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

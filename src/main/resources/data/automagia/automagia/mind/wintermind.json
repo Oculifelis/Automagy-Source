@@ -1,0 +1,113 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "auroral"
+    }
+  ],
+  "vis": "thaumaturge:aqua",
+  "vis_cost": 10,
+  "lure_through": "air",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 1
+    },
+    {
+      "type": "freeze",
+      "duration": 100,
+      "radius": 10
+    },
+    {
+      "type": "effect",
+      "effect": "minecraft:slowness",
+      "duration": 200,
+      "radius": 10
+    }
+  ],
+  "runes": {
+    "automagia:winter_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "minecraft:snow_block",
+          "weight": 8
+        },
+        {
+          "block": "minecraft:packed_ice",
+          "weight": 4
+        },
+        {
+          "block": "auroral:shimmer_soil",
+          "weight": 2
+        },
+        {
+          "block": "auroral:shimmering_ice",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:aqua",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:gelum",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:wintermind"
+    },
+    "automagia:winter_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "minecraft:packed_ice",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:gelum",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:wintermind"
+    },
+    "automagia:winter_rune_beast": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "auroral:auroral_snowlette"
+        },
+        {
+          "entity": "minecraft:polar_bear"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 10,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:gelum",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:wintermind"
+    }
+  }
+}

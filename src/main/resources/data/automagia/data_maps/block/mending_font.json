@@ -1,0 +1,14 @@
+{
+  "values": {
+    "automagia:mending_font": {
+      "capacity": 1000,
+      "interval": 10,
+      "durability_per_repair": 10,
+      "points_per_durability": 0.5,
+      "golem_interval": 100,
+      "golem_rank_xp": 20,
+      "golem_points": 20,
+      "golem_reach": 1.5
+    }
+  }
+}

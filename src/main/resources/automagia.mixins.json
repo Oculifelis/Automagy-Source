@@ -8,6 +8,7 @@
     "InfusionMatcherMixin"
   ],
   "client": [
+    "client.MouseTweaksIgnoreMixin",
     "client.WindowNoFocusMixin"
   ],
   "server": [],

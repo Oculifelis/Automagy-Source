@@ -1,0 +1,8 @@
+{
+  "values": {
+    "automagia:overseer": {
+      "base": 16,
+      "max": 64
+    }
+  }
+}

@@ -20,6 +20,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The unseen scribe. The container behind it sets the one kind of container it reads (a scrivener's oculus on top adds
@@ -33,6 +34,8 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
     private static final int RADIUS = 3;
 
     private Map<ItemResource, Integer> read = Map.of();
+    /** Where the containers it read last are, both halves of a double chest; null until its first reading. */
+    private @Nullable Set<BlockPos> readAt;
     private int used;
 
     public UnseenScribeBlockEntity(BlockPos pos, BlockState state) {
@@ -51,6 +54,15 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
 
     int usedSlots() {
         return used;
+    }
+
+    boolean hasRead() {
+        return readAt != null;
+    }
+
+    /** Whether its last reading took in the container at this position. */
+    boolean reads(BlockPos pos) {
+        return readAt != null && readAt.contains(pos);
     }
 
     private Set<Block> kinds() {
@@ -85,11 +97,12 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
         return r;
     }
 
-    private void scan(InventariumCoreBlockEntity core) {
+    void scan(InventariumCoreBlockEntity core) {
         Set<Block> kinds = kinds();
         int free = core.capacity() - core.usedSlots(this);
         Map<ItemResource, Integer> out = new HashMap<>();
         Set<BlockPos> seen = new HashSet<>();
+        Set<BlockPos> at = new HashSet<>();
         int taken = 0;
         boolean leftOut = false;
         int r = radius();
@@ -99,8 +112,10 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
                 continue;
             }
             // a double chest is one container: read it from one half only
+            BlockPos other = null;
             if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-                seen.add(p.relative(ChestBlock.getConnectedDirection(s)).immutable());
+                other = p.relative(ChestBlock.getConnectedDirection(s)).immutable();
+                seen.add(other);
             }
             ResourceHandler<ItemResource> h = level.getCapability(Capabilities.Item.BLOCK, p, null);
             if (h == null) {
@@ -111,6 +126,10 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
                 continue;
             }
             taken += h.size();
+            at.add(p.immutable());
+            if (other != null) {
+                at.add(other);
+            }
             for (int i = 0; i < h.size(); i++) {
                 ItemResource res = h.getResource(i);
                 int n = h.getAmountAsInt(i);
@@ -119,8 +138,11 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
                 }
             }
         }
+        Map<ItemResource, Integer> before = readAt == null ? null : read;
         read = out;
+        readAt = at;
         used = taken;
+        core.onRead(at, before, out);
         if (leftOut && level instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.LARGE_SMOKE, worldPosition.getX() + 0.5, worldPosition.getY() + 1.1,
                     worldPosition.getZ() + 0.5, 4, 0.2, 0.1, 0.2, 0.0);
@@ -128,12 +150,13 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, UnseenScribeBlockEntity be) {
-        if (level.getGameTime() % PERIOD != pos.asLong() % PERIOD) {
+        if (level.getGameTime() % PERIOD != Math.floorMod(pos.asLong(), PERIOD)) {
             return;
         }
         InventariumCoreBlockEntity core = be.core();
         if (core == null) {
             be.read = Map.of();
+            be.readAt = null;
             be.used = 0;
             return;
         }

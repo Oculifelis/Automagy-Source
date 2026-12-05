@@ -1,0 +1,30 @@
+{
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:ordo",
+      "amount": 1
+    },
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 1
+    }
+  ],
+  "key": {
+    "P": "thaumaturge:plate_brass",
+    "E": "minecraft:ender_pearl"
+  },
+  "pattern": [
+    " P ",
+    "PEP",
+    " P "
+  ],
+  "research": {
+    "entry": "automagia:overseer",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:brass_range_focus"
+  },
+  "vis": 20
+}

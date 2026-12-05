@@ -377,6 +377,471 @@
           "amount": 1
         }
       ]
+    },
+    "automagia:tide_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "minecraft:prismarine",
+          "weight": 10
+        },
+        {
+          "block": "minecraft:sand",
+          "weight": 4
+        },
+        {
+          "block": "minecraft:gravel",
+          "weight": 3
+        },
+        {
+          "block": "minecraft:prismarine_bricks",
+          "weight": 2
+        },
+        {
+          "block": "minecraft:dark_prismarine",
+          "weight": 1
+        },
+        {
+          "block": "minecraft:clay",
+          "weight": 2
+        },
+        {
+          "block": "minecraft:sea_lantern",
+          "weight": 1
+        },
+        {
+          "block": "minecraft:water",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:aqua",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:tidemind"
+    },
+    "automagia:tide_rune_sea": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "minecraft:water",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:aqua",
+          "amount": 2
+        }
+      ],
+      "mind": "automagia:tidemind"
+    },
+    "automagia:tide_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "minecraft:prismarine",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:aqua",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:tidemind"
+    },
+    "automagia:tide_rune_celerity": {
+      "kind": "celerity",
+      "mind": "automagia:tidemind"
+    },
+    "automagia:tide_rune_guardian": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "minecraft:guardian"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 15,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:aqua",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:tidemind"
+    },
+    "automagia:tide_rune_fish": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "minecraft:cod"
+        },
+        {
+          "entity": "minecraft:salmon"
+        },
+        {
+          "entity": "minecraft:pufferfish"
+        },
+        {
+          "entity": "minecraft:tropical_fish"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 5,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:aqua",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:tidemind"
+    },
+    "automagia:deep_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "minecraft:cobbled_deepslate",
+          "weight": 10
+        },
+        {
+          "block": "minecraft:tuff",
+          "weight": 4
+        },
+        {
+          "block": "minecraft:deepslate",
+          "weight": 3
+        },
+        {
+          "block": "minecraft:calcite",
+          "weight": 2
+        },
+        {
+          "block": "minecraft:deepslate_coal_ore",
+          "weight": 2
+        },
+        {
+          "block": "minecraft:deepslate_iron_ore",
+          "weight": 1
+        },
+        {
+          "block": "minecraft:smooth_basalt",
+          "weight": 1
+        },
+        {
+          "block": "minecraft:sculk",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:tenebrae",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:deepmind"
+    },
+    "automagia:deep_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "minecraft:cobbled_deepslate",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:deepmind"
+    },
+    "automagia:deep_rune_sculk": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "minecraft:sculk",
+          "weight": 6
+        },
+        {
+          "block": "minecraft:sculk_vein",
+          "weight": 3
+        },
+        {
+          "block": "minecraft:sculk_sensor",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:mortuus",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:sensus",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:deepmind"
+    },
+    "automagia:deep_rune_celerity": {
+      "kind": "celerity",
+      "mind": "automagia:deepmind"
+    },
+    "automagia:deep_rune_silverfish": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "minecraft:silverfish"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 10,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:deepmind"
+    },
+    "automagia:deep_rune_spider": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "minecraft:cave_spider"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 10,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:mortuus",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:deepmind"
+    },
+    "automagia:end_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "minecraft:end_stone",
+          "weight": 12
+        },
+        {
+          "block": "minecraft:obsidian",
+          "weight": 1
+        },
+        {
+          "block": "minecraft:chorus_flower",
+          "weight": 1
+        },
+        {
+          "block": "minecraft:purpur_block",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:endmind"
+    },
+    "automagia:end_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "minecraft:end_stone",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:endmind"
+    },
+    "automagia:end_rune_purpur": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "minecraft:purpur_block",
+          "weight": 4
+        },
+        {
+          "block": "minecraft:purpur_pillar",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:ordo",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:endmind"
+    },
+    "automagia:end_rune_celerity": {
+      "kind": "celerity",
+      "mind": "automagia:endmind"
+    },
+    "automagia:end_rune_enderman": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "minecraft:enderman"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 15,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:endmind"
+    },
+    "automagia:end_rune_shulker": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "minecraft:shulker"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 20,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:vacuos",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:endmind"
     }
   }
 }

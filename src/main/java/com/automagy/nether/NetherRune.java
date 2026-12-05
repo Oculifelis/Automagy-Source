@@ -22,13 +22,14 @@ import org.jspecify.annotations.Nullable;
  * What a block does in a Nethermind structure, from the block data map {@code automagia:nether_rune}. Only blocks in
  * this map count as runed obsidian. A basic or block rune conjures one of its {@code conjures} (by weight) for its
  * {@code cost}; a creature rune summons through a Dimensional Lure, which pays {@code lure_cost} every
- * {@code lure_every} conjurations; celerity runes only speed the Nethermind up.
+ * {@code lure_every} conjurations; celerity runes only speed the Nethermind up. {@code mind} names the Mind block the
+ * rune belongs to (the Nethermind unless given), so the Tidemind, Deepmind and Endmind keep their runes in this map too.
  *
  * <pre>{"values": {"automagia:runed_obsidian_sea": {"kind": "block", "conjures": [{"block": "minecraft:lava"}],
  *   "cost": [{"aspect": "thaumaturge:ignis", "amount": 3}]}}}</pre>
  */
 public record NetherRune(Kind kind, List<Conjure> conjures, AspectList cost, AspectList lureCost, int lureEvery,
-                         int instability, int lureDistance) {
+                         int instability, int lureDistance, Identifier mind) {
     public enum Kind implements StringRepresentable {
         BASIC, BLOCK, CREATURE, CELERITY;
 
@@ -56,7 +57,8 @@ public record NetherRune(Kind kind, List<Conjure> conjures, AspectList cost, Asp
             AspectList.CODEC.optionalFieldOf("lure_cost", AspectList.EMPTY).forGetter(NetherRune::lureCost),
             Codec.INT.optionalFieldOf("lure_every", 4).forGetter(NetherRune::lureEvery),
             Codec.INT.optionalFieldOf("instability", 0).forGetter(NetherRune::instability),
-            Codec.INT.optionalFieldOf("lure_distance", 6).forGetter(NetherRune::lureDistance)).apply(i, NetherRune::new));
+            Codec.INT.optionalFieldOf("lure_distance", 6).forGetter(NetherRune::lureDistance),
+            Identifier.CODEC.optionalFieldOf("mind", Automagy.id("nethermind")).forGetter(NetherRune::mind)).apply(i, NetherRune::new));
 
     public static final DataMapType<Block, NetherRune> DATA = DataMapType.builder(Automagy.id("nether_rune"),
             Registries.BLOCK, CODEC).synced(CODEC, false).build();

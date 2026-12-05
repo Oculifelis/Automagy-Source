@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "slimycircuits"
+    }
+  ],
+  "category": "automagia:automagy",
+  "name": "research.automagia.redcrystal_slimy.title",
+  "parents": [
+    "automagia:redcrystal"
+  ],
+  "column": 1,
+  "row": 4,
+  "meta": [
+    "round"
+  ],
+  "icons": [
+    "automagia:redcrystal"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.redcrystal_slimy.stage_0"
+    }
+  ]
+}

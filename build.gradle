@@ -16,13 +16,22 @@ repositories {
     flatDir { dirs 'libs' }
 }
 
+// Compile-time stand-ins for optional mods, not part of the jar.
+sourceSets {
+    stubs
+}
+
 dependencies {
+    compileOnly sourceSets.stubs.output
     // Local copies of the jars installed in the Simply NeoForged instance (not committed, see libs/README.md).
     implementation files('libs/thaumaturge-26.1.2-NeoForge-1.1.0.jar')
     // JEI is optional: compat/AMJeiPlugin only loads when JEI finds it.
     compileOnly files('libs/jei-26.1.2-common-api-29.47.0.111.jar')
     implementation files('libs/curios-neoforge-15.0.0+26.1.2.jar')
     runtimeOnly files('libs/lithostitched-1.8.1-neoforge-26.1.jar')
+    // Slimy Circuits and Fundamentum for the self tests when present (not committed, see libs/README.md)
+    if (file('libs/slimycircuits-26.1.2-1.2.3.jar').exists()) runtimeOnly files('libs/slimycircuits-26.1.2-1.2.3.jar')
+    if (file('libs/fundamentum-neoforge-2.1.0+26.1.2.jar').exists()) runtimeOnly files('libs/fundamentum-neoforge-2.1.0+26.1.2.jar')
 }
 
 neoForge {
@@ -44,6 +53,9 @@ neoForge {
             gameDirectory = project.file('run/server')
             programArgument '--nogui'
             systemProperty 'automagia.selftest', 'true'
+            if (project.hasProperty('selftestStop')) {
+                systemProperty 'automagia.selftest.stop', 'true' // stop once the self tests have logged
+            }
         }
         configureEach {
             systemProperty 'forge.logging.markers', ''
@@ -79,4 +91,11 @@ neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// Release jar name, the same format for every mod and MC version: <modid>-<mc>-<version>.jar
+afterEvaluate {
+    def releaseVersion = project.version.toString().replaceFirst(/\+(?:mc)?\d+(?:\.\d+)*/, '').replaceFirst(/-(?:neoforge|forge|fabric)$/, '')
+    def releaseJar = ['remapJar', 'reobfJar', 'jar'].collect { tasks.findByName(it) }.find { it instanceof AbstractArchiveTask }
+    if (releaseJar != null) releaseJar.archiveFileName.set("${project.mod_id}-${project.minecraft_version}-${releaseVersion}.jar")
 }

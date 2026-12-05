@@ -60,9 +60,10 @@ public class ConcentrateJarBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof ConcentrateJarBlockEntity jar)) {
             return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
+        // only the server knows how full the jar is; a client that guessed would go on to drink or throw the item
         ItemStack result;
         if (stack.is(AMRegistry.CONCENTRATE_PHIAL.get())) {
-            if (jar.xp() + PHIAL > ConcentrateJarBlockEntity.CAPACITY) {
+            if (!level.isClientSide() && jar.xp() + PHIAL > ConcentrateJarBlockEntity.CAPACITY) {
                 return InteractionResult.FAIL;
             }
             if (!level.isClientSide()) {
@@ -70,7 +71,7 @@ public class ConcentrateJarBlock extends BaseEntityBlock {
             }
             result = new ItemStack(TTItems.PHIAL.get());
         } else if (stack.is(TTItems.PHIAL.get()) && !stack.has(TTDataComponents.ESSENTIA_CONTENTS.get())) {
-            if (jar.xp() < PHIAL) {
+            if (!level.isClientSide() && jar.xp() < PHIAL) {
                 return InteractionResult.FAIL;
             }
             if (!level.isClientSide()) {
@@ -78,7 +79,7 @@ public class ConcentrateJarBlock extends BaseEntityBlock {
             }
             result = new ItemStack(AMRegistry.CONCENTRATE_PHIAL.get());
         } else if (stack.is(Items.GLASS_BOTTLE)) {
-            if (jar.xp() < BOTTLE) {
+            if (!level.isClientSide() && jar.xp() < BOTTLE) {
                 return InteractionResult.FAIL;
             }
             if (!level.isClientSide()) {

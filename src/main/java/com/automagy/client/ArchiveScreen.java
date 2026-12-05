@@ -39,7 +39,7 @@ public class ArchiveScreen extends AbstractContainerScreen<ArchiveMenu> {
     protected void init() {
         super.init();
         int x = leftPos + (menu.isTome() ? 62 : 8);
-        int y = topPos + 115;
+        int y = topPos + 107;
         addRenderableWidget(Button.builder(Component.literal("▲"), b -> scroll(-1)).bounds(x, y, 16, 18).build());
         addRenderableWidget(Button.builder(Component.literal("▼"), b -> scroll(1)).bounds(x + 18, y, 16, 18).build());
         if (menu.isTome()) {
@@ -121,7 +121,8 @@ public class ArchiveScreen extends AbstractContainerScreen<ArchiveMenu> {
             int y = topPos + 18 + (slot / ArchiveMenu.COLUMNS) * 18;
             ArchiveMenu.Entry e = list.get(i);
             graphics.item(e.item(), x, y);
-            graphics.itemDecorations(font, e.item(), x, y, compact(e.stored()));
+            graphics.itemDecorations(font, e.item(), x, y, "");
+            SlotCount.draw(graphics, font, compact(e.stored()), x, y);
             int ordered = menu.isTome() ? menu.sheet(i) : 0;
             if (ordered > 0) {
                 graphics.text(font, compact(ordered), x, y, 0xFFFFE040, true);
@@ -146,13 +147,7 @@ public class ArchiveScreen extends AbstractContainerScreen<ArchiveMenu> {
         graphics.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
     }
 
-    private static String compact(int n) {
-        if (n >= 1_000_000) {
-            return n / 1_000_000 + "M";
-        }
-        if (n >= 10_000) {
-            return n / 1000 + "k";
-        }
-        return Integer.toString(n);
+    static String compact(int n) {
+        return ArchiveMenu.compact(n);
     }
 }

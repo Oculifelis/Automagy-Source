@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "brain=none": {
+      "model": "automagia:block/sensor_brain"
+    },
+    "brain=aer": {
+      "model": "automagia:block/sensor_brain_aer"
+    },
+    "brain=ignis": {
+      "model": "automagia:block/sensor_brain_ignis"
+    },
+    "brain=aqua": {
+      "model": "automagia:block/sensor_brain_aqua"
+    },
+    "brain=terra": {
+      "model": "automagia:block/sensor_brain_terra"
+    },
+    "brain=ordo": {
+      "model": "automagia:block/sensor_brain_ordo"
+    },
+    "brain=perditio": {
+      "model": "automagia:block/sensor_brain_perditio"
+    }
+  }
+}

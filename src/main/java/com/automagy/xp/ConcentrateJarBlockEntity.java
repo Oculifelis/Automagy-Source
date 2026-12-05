@@ -8,12 +8,20 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.SnapshotJournal;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-/** A warded jar of enchanter's concentrate: up to 1000 points of experience, kept when the jar is broken. */
+/**
+ * A warded jar of enchanter's concentrate: up to 1000 points of experience, kept when the jar is broken. Pipes see it
+ * as a tank of the fluid {@code automagia:concentrate}, whole points at a time.
+ */
 public class ConcentrateJarBlockEntity extends BlockEntity {
     public static final int CAPACITY = 1000;
 
     private int xp;
+    private final Fluids fluids = new Fluids();
 
     public ConcentrateJarBlockEntity(BlockPos pos, BlockState state) {
         super(AMRegistry.CONCENTRATE_JAR_BE.get(), pos, state);
@@ -41,6 +49,10 @@ public class ConcentrateJarBlockEntity extends BlockEntity {
         xp -= points;
         changed();
         return true;
+    }
+
+    public ResourceHandler<FluidResource> fluids() {
+        return fluids;
     }
 
     private void changed() {
@@ -72,5 +84,82 @@ public class ConcentrateJarBlockEntity extends BlockEntity {
     protected void applyImplicitComponents(DataComponentGetter components) {
         super.applyImplicitComponents(components);
         xp = components.getOrDefault(AMRegistry.STORED_XP.get(), 0);
+    }
+
+    /** The jar as a one-slot fluid tank of concentrate, counted in whole points. */
+    private final class Fluids extends SnapshotJournal<Integer> implements ResourceHandler<FluidResource> {
+        private static int mb() {
+            return Concentrate.mbPerPoint(AMRegistry.CONCENTRATE.get());
+        }
+
+        @Override
+        public int size() {
+            return 1;
+        }
+
+        @Override
+        public FluidResource getResource(int index) {
+            return xp > 0 && mb() > 0 ? FluidResource.of(AMRegistry.CONCENTRATE.get()) : FluidResource.EMPTY;
+        }
+
+        @Override
+        public long getAmountAsLong(int index) {
+            return (long) xp * mb();
+        }
+
+        @Override
+        public long getCapacityAsLong(int index, FluidResource resource) {
+            return resource.isEmpty() || isValid(index, resource) ? (long) CAPACITY * mb() : 0;
+        }
+
+        @Override
+        public boolean isValid(int index, FluidResource resource) {
+            return mb() > 0 && resource.getFluid() == AMRegistry.CONCENTRATE.get() && resource.isComponentsPatchEmpty();
+        }
+
+        @Override
+        public int insert(int index, FluidResource resource, int amount, TransactionContext tx) {
+            if (index != 0 || !isValid(index, resource)) {
+                return 0;
+            }
+            int points = Math.min(amount / mb(), CAPACITY - xp);
+            if (points <= 0) {
+                return 0;
+            }
+            updateSnapshots(tx);
+            xp += points;
+            return points * mb();
+        }
+
+        @Override
+        public int extract(int index, FluidResource resource, int amount, TransactionContext tx) {
+            if (index != 0 || !isValid(index, resource)) {
+                return 0;
+            }
+            int points = Math.min(amount / mb(), xp);
+            if (points <= 0) {
+                return 0;
+            }
+            updateSnapshots(tx);
+            xp -= points;
+            return points * mb();
+        }
+
+        @Override
+        protected Integer createSnapshot() {
+            return xp;
+        }
+
+        @Override
+        protected void revertToSnapshot(Integer snapshot) {
+            xp = snapshot;
+        }
+
+        @Override
+        protected void onRootCommit(Integer original) {
+            if (original != xp) {
+                changed();
+            }
+        }
     }
 }

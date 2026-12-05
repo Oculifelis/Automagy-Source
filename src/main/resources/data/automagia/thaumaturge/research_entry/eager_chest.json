@@ -29,7 +29,8 @@
     {
       "text": "research.automagia.eager_chest.stage_1",
       "recipes": [
-        "automagia:arcane/eager_chest"
+        "automagia:arcane/eager_chest",
+        "automagia:crucible/mercatus_amalgam"
       ]
     }
   ],

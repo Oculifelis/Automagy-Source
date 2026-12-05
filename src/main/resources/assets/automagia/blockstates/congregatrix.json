@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "facing=up,half=lower": {
+      "model": "automagia:block/congregatrix_lower"
+    },
+    "facing=up,half=upper": {
+      "model": "automagia:block/congregatrix_upper"
+    },
+    "facing=down,half=lower": {
+      "model": "automagia:block/congregatrix_lower",
+      "x": 180,
+      "y": 180
+    },
+    "facing=down,half=upper": {
+      "model": "automagia:block/congregatrix_upper",
+      "x": 180,
+      "y": 180
+    },
+    "facing=north,half=lower": {
+      "model": "automagia:block/congregatrix_lower",
+      "x": 90
+    },
+    "facing=north,half=upper": {
+      "model": "automagia:block/congregatrix_upper",
+      "x": 90
+    },
+    "facing=south,half=lower": {
+      "model": "automagia:block/congregatrix_lower",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,half=upper": {
+      "model": "automagia:block/congregatrix_upper",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "automagia:block/congregatrix_lower",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,half=upper": {
+      "model": "automagia:block/congregatrix_upper",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,half=lower": {
+      "model": "automagia:block/congregatrix_lower",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,half=upper": {
+      "model": "automagia:block/congregatrix_upper",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

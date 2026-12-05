@@ -1,0 +1,60 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "auroral"
+    }
+  ],
+  "category": "automagia:automagy",
+  "name": "research.automagia.wintermind.title",
+  "parents": [
+    "automagia:nethermind",
+    "automagia:dimensionlure"
+  ],
+  "column": 24,
+  "row": -1,
+  "icons": [
+    "automagia:wintermind"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.wintermind.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.wintermind.stage_1",
+      "recipes": [
+        "automagia:arcane/winter_rune",
+        "automagia:infusion/wintermind",
+        "automagia:arcane/winter_rune_rock",
+        "automagia:arcane/winter_rune_beast"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:aqua",
+      "amount": 5
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}

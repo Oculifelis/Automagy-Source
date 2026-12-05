@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "twilightforest"
+    }
+  ],
+  "type": "thaumaturge:arcane_workbench_shaped",
+  "crystals": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 1
+    }
+  ],
+  "key": {
+    "O": "twilightforest:mazestone",
+    "S": "automagia:sliver_terra"
+  },
+  "pattern": [
+    "OOO",
+    "OSO",
+    "OOO"
+  ],
+  "research": {
+    "entry": "automagia:duskmind",
+    "stage": 0
+  },
+  "result": {
+    "id": "automagia:dusk_rune",
+    "count": 8
+  },
+  "vis": 20
+}

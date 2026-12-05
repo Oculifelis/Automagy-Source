@@ -1,0 +1,13 @@
+{
+  "values": {
+    "automagia:brass_range_focus": {
+      "bonus": 8
+    },
+    "automagia:thaumium_range_focus": {
+      "bonus": 12
+    },
+    "automagia:void_range_focus": {
+      "bonus": 16
+    }
+  }
+}

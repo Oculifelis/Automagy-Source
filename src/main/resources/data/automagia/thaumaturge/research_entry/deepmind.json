@@ -1,0 +1,57 @@
+{
+  "category": "automagia:automagy",
+  "name": "research.automagia.deepmind.title",
+  "parents": [
+    "automagia:nethermind",
+    "automagia:dimensionlure"
+  ],
+  "column": 18,
+  "row": 1,
+  "icons": [
+    "automagia:deepmind"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.deepmind.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.deepmind.stage_1",
+      "recipes": [
+        "automagia:arcane/deep_rune",
+        "automagia:infusion/deepmind",
+        "automagia:arcane/deep_rune_rock",
+        "automagia:arcane/deep_rune_sculk",
+        "automagia:arcane/deep_rune_celerity",
+        "automagia:arcane/deep_rune_silverfish",
+        "automagia:arcane/deep_rune_spider"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:terra",
+      "amount": 5
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}
