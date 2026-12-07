@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class GolemFetterMixin {
     @Inject(method = "isFettered", at = @At("RETURN"), cancellable = true)
     private void automagy$inhibitor(CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValueZ() && GolemInhibitorBlockEntity.inhibits((EntityThaumaturgeGolem) (Object) this)) {
+        EntityThaumaturgeGolem self = (EntityThaumaturgeGolem) (Object) this;
+        if (!cir.getReturnValueZ() && !self.level().isClientSide() && GolemInhibitorBlockEntity.inhibits(self)) {
             cir.setReturnValue(true);
         }
     }

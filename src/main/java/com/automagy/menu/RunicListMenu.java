@@ -62,6 +62,9 @@ public class RunicListMenu extends AbstractContainerMenu {
     private void write(RunicList list) {
         held().set(AMRegistry.RUNIC_LIST.get(), list);
         refresh();
+        if (hand == InteractionHand.OFF_HAND && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            sp.inventoryMenu.broadcastChanges();
+        }
     }
 
     private void refresh() {

@@ -16,9 +16,18 @@ public final class Handlers {
         }
         int left = amount;
         int max = res.getMaxStackSize();
+        if (simulate) {
+            // Simulate slot-by-slot once so repeated chunks never double-count the same free slot.
+            for (int i = 0; i < h.getSlots() && left > 0; i++) {
+                int chunk = Math.min(left, max);
+                ItemStack rest = h.insertItem(i, res.toStack(chunk), true);
+                left -= chunk - rest.getCount();
+            }
+            return amount - left;
+        }
         while (left > 0) {
             int chunk = Math.min(left, max);
-            ItemStack rest = ItemHandlerHelper.insertItemStacked(h, res.toStack(chunk), simulate);
+            ItemStack rest = ItemHandlerHelper.insertItemStacked(h, res.toStack(chunk), false);
             int in = chunk - rest.getCount();
             left -= in;
             if (in < chunk) {

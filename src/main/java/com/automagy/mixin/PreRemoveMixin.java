@@ -16,7 +16,7 @@ public abstract class PreRemoveMixin {
     @Inject(method = "onRemove", at = @At("HEAD"))
     private void automagy$preRemove(Level level, BlockPos pos, BlockState newState, boolean moved, CallbackInfo ci) {
         BlockState self = (BlockState) (Object) this;
-        if (!level.isClientSide() && self.hasBlockEntity() && !self.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof PreRemove be) {
+        if (!moved && !level.isClientSide() && self.hasBlockEntity() && !self.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof PreRemove be) {
             be.preRemoveSideEffects(pos, self);
         }
     }

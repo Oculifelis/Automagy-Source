@@ -22,11 +22,15 @@ public abstract class InfusionMatcherMixin {
         throw new AssertionError();
     }
 
-    @Inject(method = "find", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "find", at = @At("RETURN"), cancellable = true)
     private static void automagy$enchanting(ServerLevel level, Player player, InfusionInput input,
                                             CallbackInfoReturnable<InfusionRecipeMatcher.Match> cir) {
+        InfusionRecipeMatcher.Match current = cir.getReturnValue();
+        if (current != null && !current.locked()) {
+            return;
+        }
         InfusionRecipeMatcher.Match match = scan(level, player, input, AMRegistry.INFUSION_ENCHANTING.get());
-        if (match != null && !match.locked()) {
+        if (match != null && (!match.locked() || current == null)) {
             cir.setReturnValue(match);
         }
     }

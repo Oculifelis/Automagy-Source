@@ -128,7 +128,7 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
             ArcaneCraftingTransaction.Result arcane = ArcaneCraftingTransaction.preview(context(sp), sp, grid.asArcaneCraftInput());
             if (arcane.successful()) {
                 resultArcane = true;
-                if (surcharge() && !((ICaster) caster().getItem()).consumeVis(caster(), sp, craftVis, true, true)) {
+                if (surcharge() && !canPaySurcharge(sp, arcane.cost())) {
                     low = true;
                 } else {
                     out = arcane.output();
@@ -142,6 +142,21 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
             grid.setItem(WAND, ItemStack.EMPTY);
             updating = false;
         }
+    }
+
+    private boolean canPaySurcharge(ServerPlayer sp, com.leclowndu93150.thaumaturge.api.recipe.ArcaneCraftCost cost) {
+        if (cost.paidFromWand()) {
+            ItemStack trial = caster().copy();
+            if (!(trial.getItem() instanceof ICaster c) || !c.consumeVis(trial, sp, craftVis, true, false)) {
+                return false;
+            }
+            grid.setItem(WAND, trial);
+            return ArcaneCraftingTransaction.preview(context(sp), sp, grid.asArcaneCraftInput()).successful();
+        }
+        ICaster c = (ICaster) caster().getItem();
+        float mod = c.getConsumptionModifier(caster(), sp, true);
+        float total = (mod > 0 ? cost.auraVis() / mod : 0) + craftVis;
+        return c.consumeVis(caster(), sp, total, true, true);
     }
 
     private boolean surcharge() {
@@ -159,6 +174,7 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
         }
         updating = true;
         ItemStack out = ItemStack.EMPTY;
+        boolean auraSurcharge = false;
         try (Transaction tx = Transaction.openRoot()) {
             grid.setItem(WAND, caster().copy());
             if (resultArcane) {
@@ -166,7 +182,25 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
                 WorkbenchCraftingStore store = new WorkbenchCraftingStore(grid, sp, pos.left(), pos.top(),
                         pos.input().width(), pos.input().height());
                 ArcaneCraftingTransaction.Result r = ArcaneCraftingTransaction.craft(context(sp), sp, pos.input(), store, tx);
-                out = r.successful() ? r.output() : ItemStack.EMPTY;
+                if (r.successful()) {
+                    out = r.output();
+                    if (surcharge()) {
+                        ItemStack paid = grid.getItem(WAND);
+                        if (r.cost().paidFromWand()) {
+                            if (!(paid.getItem() instanceof ICaster c) || !c.consumeVis(paid, sp, craftVis, true, false)) {
+                                out = ItemStack.EMPTY;
+                            }
+                        } else {
+                            float mod = caster.getConsumptionModifier(paid, sp, true);
+                            float total = (mod > 0 ? r.cost().auraVis() / mod : 0) + craftVis;
+                            if (!caster.consumeVis(paid, sp, total, true, true)) {
+                                out = ItemStack.EMPTY;
+                            } else {
+                                auraSurcharge = true;
+                            }
+                        }
+                    }
+                }
             } else {
                 Optional<RecipeHolder<CraftingRecipe>> recipe = vanilla(sp);
                 if (recipe.isPresent()) {
@@ -192,7 +226,7 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
             updating = false;
         }
         if (!out.isEmpty()) {
-            if (resultArcane && surcharge()) {
+            if (auraSurcharge) {
                 caster.consumeVis(caster(), sp, craftVis, true, false);
             }
             out.onCraftedBy(sp.level(), sp, out.getCount());
@@ -260,7 +294,11 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
         if (!moved) {
             return ItemStack.EMPTY;
         }
-        slot.setChanged();
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
         return before;
     }
 
@@ -286,8 +324,9 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
             c.setFocus(casterStack, focus);
             return;
         }
+        boolean dropOnly = !who.isAlive() || (who instanceof ServerPlayer sp && sp.hasDisconnected());
         left.forEach(s -> {
-            if (!s.isEmpty() && !who.getInventory().add(s)) {
+            if (!s.isEmpty() && (dropOnly || !who.getInventory().add(s))) {
                 who.drop(s, false);
             }
         });

@@ -69,14 +69,15 @@ public record EnderDisjunction(float damage, double range, int perditio, float s
                 continue;
             }
             float damage = first.damage() + (rings.size() > 1 ? rings.get(1).damage() * first.secondRing() : 0f);
-            if (pay(player, first.perditio())) {
-                creature.hurt(level.damageSources().indirectMagic(player, player), damage);
+            if (pay(player, first.perditio(), true)
+                    && creature.hurt(level.damageSources().indirectMagic(player, player), damage)) {
+                pay(player, first.perditio(), false);
             }
         }
     }
 
-    /** Drains essentia of perditio from what the player carries: phials, then jars, then crystals. */
-    private static boolean pay(Player player, int amount) {
+    /** Drains (or simulates draining) essentia of perditio from what the player carries: phials, then jars, then crystals. */
+    private static boolean pay(Player player, int amount, boolean simulate) {
         if (player.isCreative() || amount <= 0) {
             return true;
         }
@@ -85,23 +86,51 @@ public record EnderDisjunction(float damage, double range, int perditio, float s
         for (Function<ItemStack, ComponentEssentia<?>> kind : List.<Function<ItemStack, ComponentEssentia<?>>>of(
                 ComponentEssentia::phial, ComponentEssentia::jar)) {
             for (ItemStack stack : items) {
-                if (stack.isEmpty() || stack.getCount() != 1) {
+                if (stack.isEmpty()) {
                     continue;
                 }
                 ComponentEssentia<?> held = kind.apply(stack);
                 AspectList aspects = held.getAspects();
                 if (aspects.amountOf(perditio) >= amount) {
-                    held.setAspects(aspects.remove(perditio, amount));
+                    if (!simulate) {
+                        if (stack.getCount() == 1) {
+                            held.setAspects(aspects.remove(perditio, amount));
+                        } else {
+                            ItemStack one = stack.split(1);
+                            ComponentEssentia<?> oneHeld = kind.apply(one);
+                            oneHeld.setAspects(oneHeld.getAspects().remove(perditio, amount));
+                            player.getInventory().placeItemBackInInventory(one);
+                        }
+                    }
                     return true;
                 }
             }
         }
+        int crystals = 0;
         for (ItemStack stack : items) {
             if (!stack.isEmpty() && ComponentEssentia.crystal(stack).getAspects().amountOf(perditio) > 0) {
-                stack.shrink(1);
-                return true;
+                crystals += stack.getCount();
+                if (crystals >= amount) {
+                    break;
+                }
             }
         }
-        return false;
+        if (crystals < amount) {
+            return false;
+        }
+        if (!simulate) {
+            int left = amount;
+            for (ItemStack stack : items) {
+                if (left <= 0) {
+                    break;
+                }
+                if (!stack.isEmpty() && ComponentEssentia.crystal(stack).getAspects().amountOf(perditio) > 0) {
+                    int take = Math.min(left, stack.getCount());
+                    stack.shrink(take);
+                    left -= take;
+                }
+            }
+        }
+        return true;
     }
 }

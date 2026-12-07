@@ -34,7 +34,7 @@ public class GreaterRequisitionTomeBlock extends ArchiveNodeBlock<GreaterRequisi
                                           InteractionHand hand, BlockHitResult hit) {
         GlobalPos at = stack.is(AMRegistry.GOLEM_LINKER.get()) ? stack.get(AMRegistry.LINK.get()) : null;
         if (at == null) {
-            return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof GreaterRequisitionTomeBlockEntity tome) {
             player.displayClientMessage(tome.linkBench(at), true);

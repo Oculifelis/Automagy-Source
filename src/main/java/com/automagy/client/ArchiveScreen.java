@@ -130,7 +130,10 @@ public class ArchiveScreen extends AbstractContainerScreen<ArchiveMenu> {
             SlotCount.draw(graphics, font, compact(e.stored()), x, y);
             int ordered = menu.isTome() ? menu.sheet(i) : 0;
             if (ordered > 0) {
+                graphics.pose().pushPose();
+                graphics.pose().translate(0.0F, 0.0F, 200.0F);
                 graphics.drawString(font, compact(ordered), x, y, 0xFFFFE040, true);
+                graphics.pose().popPose();
             }
         }
     }

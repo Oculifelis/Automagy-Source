@@ -155,6 +155,14 @@ public class TallyBoxBlock extends BaseEntityBlock implements IInteractWithCaste
     }
 
     @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        super.onRemove(state, level, pos, newState, moved);
+        if (!moved && !state.is(newState.getBlock()) && state.getValue(POWERED)) {
+            level.updateNeighborsAt(pos.relative(state.getValue(FACING).getOpposite()), this);
+        }
+    }
+
+    @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }

@@ -63,6 +63,8 @@ public final class Automagy {
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onImpact);
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) ->
+                com.automagy.block.MercurialRedcrystalBlock.clearBound());
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {

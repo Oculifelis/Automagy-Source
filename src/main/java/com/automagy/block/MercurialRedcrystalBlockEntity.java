@@ -11,7 +11,7 @@ import com.automagy.port.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 /** Holds the mirror a mercurial redcrystal is bound to, and keeps it in the bound-crystal index while loaded. */
-public class MercurialRedcrystalBlockEntity extends BlockEntity {
+public class MercurialRedcrystalBlockEntity extends BlockEntity implements com.automagy.port.PreRemove {
     private @Nullable GlobalPos mirror;
     private boolean indexed;
 
@@ -45,6 +45,14 @@ public class MercurialRedcrystalBlockEntity extends BlockEntity {
         if (indexed && mirror != null) {
             MercurialRedcrystalBlock.unbind(mirror, self());
             indexed = false;
+        }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        unindex();
+        if (level != null && !level.isClientSide() && mirror != null) {
+            MercurialRedcrystalBlock.notifyFarFor(level, mirror, state.getBlock());
         }
     }
 

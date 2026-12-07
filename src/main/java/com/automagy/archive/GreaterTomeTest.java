@@ -43,7 +43,10 @@ public final class GreaterTomeTest {
             "ladder", List.of(r("ladder", 3, "other stick/stick", null, "other stick/stick", "other stick/stick", "other stick/stick",
                     "other stick/stick", "other stick/stick", null, "other stick/stick")),
             "other stick", List.of(r("other stick", 4, "other plank", null, null, "other plank")),
-            "sign", List.of(r("sign", 1, "stone/other stick/stick")));
+            "sign", List.of(r("sign", 1, "stone/other stick/stick")),
+            "peg", List.of(r("peg", 1, "twig"), r("peg", 1, "strand"), r("peg", 2, "woven"), r("peg", 4, "other plank"),
+                    r("peg", 4, "plank")),
+            "rack", List.of(r("rack", 1, "other stick/peg", "other stick/peg")));
 
     private static final CraftPlanner<String> PLANNER = new CraftPlanner<>(k -> BOOK.getOrDefault(k, List.of()));
 
@@ -94,6 +97,11 @@ public final class GreaterTomeTest {
         report("tome makes the fitting part it has the goods for", makes("ladder", Map.of("plank", 4)));
         report("a stray fitting part does not keep the tome from making the rest", makes("ladder", Map.of("plank", 4, "other stick", 1)));
         report("tome makes the fitting part through two steps", makes("sign", Map.of("log", 1)));
+        for (String item : List.of("peg", "rack")) {
+            CraftPlanner.Plan<String> p = PLANNER.plan(List.of(new CraftPlanner.Want<>(5, item, 1)), Map.of("plank", 1), Map.of());
+            report("tome finds the one recipe of many it has the goods for (" + item + ", missing " + p.missing() + ")",
+                    index(p.steps(), item) >= 0 && index(p.steps(), "peg") >= 0 && p.missing().isEmpty());
+        }
     }
 
     private static boolean makes(String item, Map<String, Integer> archive) {

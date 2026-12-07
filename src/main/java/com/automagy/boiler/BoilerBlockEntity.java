@@ -104,34 +104,44 @@ public class BoilerBlockEntity extends BlockEntity implements com.automagy.port.
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, BoilerBlockEntity be) {
         boolean lit = be.burn > 0;
+        boolean dirty = false;
         if (be.burn > 0) {
             be.burn--;
+            dirty = true;
         }
         // essentia rises into the alembics one at a time
         if (!be.boiling.isEmpty() && level.getGameTime() % 5 == 0) {
-            be.vent(level, pos);
+            if (be.vent(level, pos)) {
+                dirty = true;
+            }
         }
         if (be.boiling.isEmpty() && be.fluid().getAmount() >= BUCKET) {
-            if (be.burn == 0) {
-                be.refuel(level);
+            if (be.burn == 0 && be.refuel(level)) {
+                dirty = true;
             }
-            if (be.burn > 0 && ++be.boil >= (be.fast ? BOIL_TIME / 2 : BOIL_TIME)) {
-                be.boil = 0;
-                be.boiling = aspectsOf(be.fluid().getFluid());
-                be.tank.drain(BUCKET, IFluidHandler.FluidAction.EXECUTE);
+            if (be.burn > 0) {
+                dirty = true;
+                if (++be.boil >= (be.fast ? BOIL_TIME / 2 : BOIL_TIME)) {
+                    be.boil = 0;
+                    be.boiling = aspectsOf(be.fluid().getFluid());
+                    be.tank.drain(BUCKET, IFluidHandler.FluidAction.EXECUTE);
+                }
             }
         }
         if (lit != be.burn > 0) {
             level.setBlock(pos, state.setValue(BoilerBlock.LIT, be.burn > 0), Block.UPDATE_ALL);
+            dirty = true;
         }
-        be.setChanged();
+        if (dirty) {
+            be.setChanged();
+        }
     }
 
-    private void refuel(Level level) {
+    private boolean refuel(Level level) {
         ItemStack stack = fuel.getStackInSlot(0).copy();
         int time = stack.isEmpty() ? 0 : stack.getBurnTime(RecipeType.SMELTING);
         if (time <= 0) {
-            return;
+            return false;
         }
         fast = stack.is(TTItems.ALUMENTUM.get());
         burn = time;
@@ -140,19 +150,21 @@ public class BoilerBlockEntity extends BlockEntity implements com.automagy.port.
         if (!rest.isEmpty() && fuel.getStackInSlot(0).isEmpty()) {
             fuel.setStackInSlot(0, rest.copy());
         }
+        return true;
     }
 
-    private void vent(Level level, BlockPos pos) {
+    private boolean vent(Level level, BlockPos pos) {
         AspectInstance next = boiling.entries().getFirst();
         for (int i = 1; i <= ALEMBICS; i++) {
             if (!(level.getBlockEntity(pos.above(i)) instanceof BlockEntityAlembic alembic)) {
-                return;
+                return false;
             }
             if (alembic.fill(next.aspect(), 1) == 0) {
                 boiling = boiling.reduce(next.aspect(), 1);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     public int signal() {

@@ -34,15 +34,23 @@ public class DispersingMirrorBlockEntity extends ArchiveNodeBlockEntity {
 
     private void receive(ItemStack stack) {
         InventariumCoreBlockEntity core = core();
-        BlockPos tomePos = core == null ? null : core.claim(ItemResource.of(stack), stack.getCount());
-        if (tomePos != null && level.getBlockEntity(tomePos) instanceof RequisitionTomeBlockEntity tome) {
-            GlobalPos out = tome.outputMirror();
-            if (out != null && deliver((ServerLevel) level, out, stack)) {
-                level.playSound(null, worldPosition, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.1f, 1f);
+        ItemResource res = ItemResource.of(stack);
+        while (!stack.isEmpty()) {
+            InventariumCoreBlockEntity.Claim claim = core == null ? null : core.claim(res, stack.getCount());
+            if (claim == null) {
+                Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5, stack);
                 return;
             }
+            ItemStack part = stack.split(claim.count());
+            if (level.isLoaded(claim.tome()) && level.getBlockEntity(claim.tome()) instanceof RequisitionTomeBlockEntity tome) {
+                GlobalPos out = tome.outputMirror();
+                if (out != null && deliver((ServerLevel) level, out, part)) {
+                    level.playSound(null, worldPosition, SoundEvents.ENDERMAN_TELEPORT, SoundSource.BLOCKS, 0.1f, 1f);
+                    continue;
+                }
+            }
+            Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5, part);
         }
-        Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1.0, worldPosition.getZ() + 0.5, stack);
     }
 
     /** Puts items out at a mirror: a magic mirror sends them out of itself, a melding mirror on through its own eye;

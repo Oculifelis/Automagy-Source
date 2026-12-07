@@ -69,7 +69,8 @@ public class AvaricePearlEntity extends ThrowableItemProjectile {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide() && isAlive() && miser() && gathered < MISER_STACKS && getOwner() instanceof LivingEntity owner) {
+        if (!level().isClientSide() && isAlive() && miser() && gathered < MISER_STACKS
+                && getOwner() instanceof LivingEntity owner && owner.isAlive() && owner.level() == level()) {
             for (ItemEntity item : nearby(FLIGHT_REACH)) {
                 if (gathered >= MISER_STACKS) {
                     break;
@@ -98,7 +99,7 @@ public class AvaricePearlEntity extends ThrowableItemProjectile {
         }
         Entity owner = getOwner();
         boolean shattered = false;
-        if (!miser() && owner instanceof LivingEntity thrower) {
+        if (!miser() && owner instanceof LivingEntity thrower && thrower.isAlive() && thrower.level() == server) {
             List<ItemEntity> items = nearby(LANDING_REACH);
             Set<Item> kinds = new HashSet<>();
             int count = 0;

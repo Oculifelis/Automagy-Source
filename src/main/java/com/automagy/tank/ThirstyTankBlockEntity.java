@@ -247,6 +247,11 @@ public class ThirstyTankBlockEntity extends BlockEntity implements com.automagy.
         }
 
         @Override
+        public int getTankCapacity(int tank) {
+            return capacity();
+        }
+
+        @Override
         public int fill(FluidStack resource, FluidAction action) {
             this.capacity = capacity();
             boolean same = FluidStack.isSameFluidSameComponents(resource, fluid);
@@ -296,11 +301,12 @@ public class ThirstyTankBlockEntity extends BlockEntity implements com.automagy.
     protected void loadAdditional(net.minecraft.nbt.CompoundTag tag$, net.minecraft.core.HolderLookup.Provider reg$) {
         ValueInput in = ValueInput.of(tag$, reg$);
         super.loadAdditional(in.tag(), in.registries());
-        tank.readFromNBT(reg$, tag$);
         glyphs.clear();
         for (Direction dir : Direction.values()) {
             in.read("glyph_" + dir.getSerializedName(), ItemStack.CODEC).ifPresent(g -> glyphs.put(dir, g));
         }
+        tank.setCapacity(capacity());
+        tank.readFromNBT(reg$, tag$);
     }
 
     @Override

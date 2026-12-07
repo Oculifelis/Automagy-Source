@@ -36,6 +36,7 @@ public final class AdvancedNodeJar {
     public static final TagKey<Block> LID = TagKey.create(Registries.BLOCK, Automagy.id("node_jar_lid"));
     public static final TagKey<Block> GLASS = TagKey.create(Registries.BLOCK, Automagy.id("node_jar_glass"));
     private static final int VIS = 70;
+    private static final int CENTIVIS = VIS * 100;
 
     private AdvancedNodeJar() {
     }
@@ -62,7 +63,7 @@ public final class AdvancedNodeJar {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 BlockPos at = lid.offset(dx, -2, dz);
-                if (level.getBlockEntity(at) instanceof BlockEntityNode n && !(n instanceof BlockEntityJarNode)) {
+                if (level.getBlockEntity(at) instanceof BlockEntityNode n && !(n instanceof BlockEntityJarNode) && fits(level, at)) {
                     return at;
                 }
             }
@@ -94,7 +95,7 @@ public final class AdvancedNodeJar {
         }
         Map<ResourceKey<IAspect>, Integer> cost = new LinkedHashMap<>();
         for (ResourceKey<IAspect> primal : TTAspects.PRIMALS) {
-            cost.put(primal, VIS);
+            cost.put(primal, CENTIVIS);
         }
         if (!WandVisHelper.consumeSpecificFromHotbar(player, cost, true)) {
             player.displayClientMessage(Component.translatable("automagia.node_jar.vis", VIS), true);

@@ -52,6 +52,11 @@ final class FixChecksTest {
         } catch (Exception ex) {
             Automagy.LOG.error("SELFTEST FAIL paste round a cut redcrystal side crashed", ex);
         }
+        try {
+            auditRegressionChecks(level);
+        } catch (Exception ex) {
+            Automagy.LOG.error("SELFTEST FAIL audit regression checks crashed", ex);
+        }
     }
 
     /** Every state of every automagia block shows its model, apart from fluids and a turning hourglass. */
@@ -205,6 +210,70 @@ final class FixChecksTest {
         level.setBlock(side, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(crystal, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(base, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    /** Regression checks for sensor brain filter drops, infusion enchanting pedestals, hourglass wrap, handlers, and loot. */
+    private static void auditRegressionChecks(ServerLevel level) {
+        // 1. Terra sensor brain ghost filter must not drop an item when the brain is removed or block broken
+        BlockPos sensorPos = new BlockPos(19, 250, 2);
+        level.getChunk(sensorPos);
+        level.setBlock(sensorPos, AMRegistry.SENSOR_BRAIN.get().defaultBlockState(), Block.UPDATE_ALL);
+        com.automagy.golem.SensorBrainBlock.setBrain(level, sensorPos, com.automagy.golem.SensorBrains.Brain.TERRA);
+        if (level.getBlockEntity(sensorPos) instanceof com.automagy.golem.SensorBrainBlockEntity sensor) {
+            sensor.setFilter(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        }
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(sensorPos).inflate(3);
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).forEach(net.minecraft.world.entity.Entity::discard);
+        com.automagy.golem.SensorBrainBlock.setBrain(level, sensorPos, com.automagy.golem.SensorBrains.Brain.NONE);
+        long dropped = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).stream()
+                .filter(e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).count();
+        level.setBlock(sensorPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        report("terra sensor brain does not duplicate filter item on brain removal", dropped == 0);
+
+        // 2. InfusionEnchantingRecipe.matches() must require pedestal components
+        var rod = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FISHING_ROD);
+        var emptyInput = new com.leclowndu93150.thaumaturge.content.infusion.InfusionInput(rod, List.of());
+        long emptyMatches = level.getRecipeManager().getAllRecipesFor(AMRegistry.INFUSION_ENCHANTING.get()).stream()
+                .filter(h -> h.value().matches(emptyInput, level)).count();
+        report("infusion enchanting rejects fishing rod with empty pedestals (matches=" + emptyMatches + ")", emptyMatches == 0);
+
+        // 3. Mundane hourglass sandLevel stays <= 15 after stepping 60s -> 5s while running
+        BlockPos glassPos = new BlockPos(21, 250, 2);
+        level.setBlock(glassPos, AMRegistry.HOURGLASS.get().defaultBlockState(), Block.UPDATE_ALL);
+        int wrappedLevel = -1;
+        if (level.getBlockEntity(glassPos) instanceof com.automagy.block.HourglassBlockEntity glass) {
+            var fake = new net.neoforged.neoforge.common.util.FakePlayer(level,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "am_test"));
+            for (int i = 0; i < 11; i++) {
+                glass.stepMundaneTime(fake);
+            }
+            glass.activate();
+            glass.stepMundaneTime(fake);
+            wrappedLevel = glass.sandLevel();
+        }
+        level.setBlock(glassPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        report("mundane hourglass sandLevel clamped after 60s->5s wrap (level=" + wrappedLevel + ")",
+                wrappedLevel >= 1 && wrappedLevel <= 15);
+
+        // 4. Memory redcrystal has a block loot table & ember_heart global loot modifier is registered
+        var memKey = AMRegistry.REDCRYSTAL_MEMORY.get().getLootTable();
+        boolean hasMemLoot = level.getServer().reloadableRegistries().getLootTable(memKey)
+                != net.minecraft.world.level.storage.loot.LootTable.EMPTY;
+        report("memory_redcrystal has a non-empty block loot table", hasMemLoot);
+
+        // 5. Handlers.insert(..., simulate=true) does not overestimate capacity past maxStackSize
+        var oneSlot = new net.neoforged.neoforge.items.ItemStackHandler(1);
+        int simSwords = com.automagy.port.Handlers.insert(oneSlot,
+                com.automagy.port.ItemResource.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD)), 5, true);
+        int simCobble = com.automagy.port.Handlers.insert(oneSlot,
+                com.automagy.port.ItemResource.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE)), 128, true);
+        report("Handlers.insert simulate respects single-slot capacity (swords=" + simSwords + ", cobble=" + simCobble + ")",
+                simSwords == 1 && simCobble == 64);
+
+        // 6. GreaterTomeMenu button ranges do not collide at >1000 items
+        report("greater tome button id ranges separated past 1000 items",
+                com.automagy.archive.GreaterTomeMenu.SELECT > com.automagy.archive.GreaterTomeMenu.CANCEL_STOCK
+                        && com.automagy.archive.GreaterTomeMenu.CANCEL_ORDER - com.automagy.archive.GreaterTomeMenu.STOCK_STEP >= 4000);
     }
 
     private static void report(String name, boolean ok) {

@@ -33,7 +33,7 @@ public class GreaterTomeMenu extends AbstractContainerMenu {
     public static final int LEFT_Y = 20;
     public static final int ORDER = 1, STOCK = 2, SELECT_CARRIED = 3;
     public static final int MINUS = 4, PLUS = 5, MINUS_STACK = 6, PLUS_STACK = 7, MINUS_TEN = 8, PLUS_TEN = 9;
-    public static final int SELECT = 1000, STOCK_STEP = 2000, CANCEL_ORDER = 3000, CANCEL_STOCK = 4000;
+    public static final int STOCK_STEP = 1000, CANCEL_ORDER = 20000, CANCEL_STOCK = 30000, SELECT = 100000;
 
     private final List<ArchiveMenu.Entry> all;
     private final BlockPos pos;
@@ -165,7 +165,7 @@ public class GreaterTomeMenu extends AbstractContainerMenu {
             }
             return true;
         }
-        if (id >= CANCEL_STOCK && id < CANCEL_STOCK + 1000) {
+        if (id >= CANCEL_STOCK && id < SELECT) {
             if (tome != null) {
                 tome.removeStock(id - CANCEL_STOCK);
             }
@@ -190,12 +190,21 @@ public class GreaterTomeMenu extends AbstractContainerMenu {
         if (!moved) {
             return ItemStack.EMPTY;
         }
-        slot.setChanged();
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
         return before;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
+        if (tome != null && (tome.isRemoved() || tome.getLevel() != player.level()
+                || player.level().getBlockEntity(pos) != tome)) {
+            return false;
+        }
+        return player.level().getBlockState(pos).is(AMRegistry.GREATER_REQUISITION_TOME.get())
+                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
     }
 }

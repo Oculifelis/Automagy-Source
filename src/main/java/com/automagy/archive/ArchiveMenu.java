@@ -208,13 +208,22 @@ public class ArchiveMenu extends AbstractContainerMenu {
         if (!moved) {
             return ItemStack.EMPTY;
         }
-        slot.setChanged();
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
         return before;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
+        if (tomeBe != null && (tomeBe.isRemoved() || tomeBe.getLevel() != player.level()
+                || player.level().getBlockEntity(pos) != tomeBe)) {
+            return false;
+        }
+        return player.level().getBlockState(pos).is(tome ? AMRegistry.REQUISITION_TOME.get() : AMRegistry.UNSEEN_SCRIBE.get())
+                && player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64.0;
     }
 
     /** A count short enough for one slot: 999, 3.2k, 12k, 123k, 1.2M, 12M. Rounds down, so it never shows more than is held. */

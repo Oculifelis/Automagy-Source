@@ -39,27 +39,35 @@ public abstract class MultiPartMixin {
     @Final
     private List<Selector> selectors;
     @Unique
-    private List<Pair<Predicate<BlockState>, BakedModel>> automagia$parts;
+    private volatile List<Pair<Predicate<BlockState>, BakedModel>> automagia$parts;
 
     @Inject(method = "bake", at = @At("HEAD"), cancellable = true)
     private void automagia$shareParts(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state,
                                       CallbackInfoReturnable<BakedModel> cir) {
-        if (!(definition.getOwner() instanceof RedcrystalBlock)) {
+        if (!(definition.getOwner() instanceof RedcrystalBlock)
+                || state != net.minecraft.client.resources.model.BlockModelRotation.X0_Y0) {
             return;
         }
-        if (automagia$parts == null) {
-            List<Pair<Predicate<BlockState>, BakedModel>> parts = new ArrayList<>(selectors.size());
-            for (Selector selector : selectors) {
-                BakedModel model = selector.getVariant().bake(baker, sprites, state);
-                if (model != null) {
-                    parts.add(Pair.of(selector.getPredicate(definition), model));
+        List<Pair<Predicate<BlockState>, BakedModel>> cached = automagia$parts;
+        if (cached == null) {
+            synchronized (this) {
+                cached = automagia$parts;
+                if (cached == null) {
+                    List<Pair<Predicate<BlockState>, BakedModel>> parts = new ArrayList<>(selectors.size());
+                    for (Selector selector : selectors) {
+                        BakedModel model = selector.getVariant().bake(baker, sprites, state);
+                        if (model != null) {
+                            parts.add(Pair.of(selector.getPredicate(definition), model));
+                        }
+                    }
+                    if (parts.isEmpty()) {
+                        return;
+                    }
+                    cached = List.copyOf(parts);
+                    automagia$parts = cached;
                 }
             }
-            if (parts.isEmpty()) {
-                return;
-            }
-            automagia$parts = parts;
         }
-        cir.setReturnValue(new MultiPartBakedModel(automagia$parts));
+        cir.setReturnValue(new MultiPartBakedModel(cached));
     }
 }

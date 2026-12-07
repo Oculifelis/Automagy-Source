@@ -37,6 +37,7 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
     private final Deque<Order> queue = new ArrayDeque<>();
     private @Nullable Order active;
     private @Nullable ProvisionRequest request;
+    private boolean activeEarmarked;
 
     public GolemTaskmasterBlockEntity(BlockPos pos, BlockState state) {
         super(AMRegistry.GOLEM_TASKMASTER_BE.get(), pos, state);
@@ -67,9 +68,27 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
     }
 
     private void settle(Order order) {
-        if (level.isLoaded(order.tome()) && level.getBlockEntity(order.tome()) instanceof RequisitionTomeBlockEntity tome) {
+        if (level != null && level.isLoaded(order.tome()) && level.getBlockEntity(order.tome()) instanceof RequisitionTomeBlockEntity tome) {
             tome.settled(order.item(), order.count());
         }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        InventariumCoreBlockEntity core = core();
+        if (active != null) {
+            if (activeEarmarked && core != null) {
+                core.unearmark(active.tome(), active.item(), active.count());
+            }
+            settle(active);
+            active = null;
+            request = null;
+            activeEarmarked = false;
+        }
+        while (!queue.isEmpty()) {
+            settle(queue.poll());
+        }
+        super.preRemoveSideEffects(pos, state);
     }
 
     private void tick(InventariumCoreBlockEntity core) {
@@ -78,6 +97,9 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
                 settle(active);
             } else if (level.getGameTime() > request.expiresAt()
                     || !GolemHelper.getProvisionRequests(level).contains(request)) {
+                if (activeEarmarked) {
+                    core.unearmark(active.tome(), active.item(), active.count());
+                }
                 if (active.tries() < 1) {
                     queue.addFirst(new Order(active.tome(), active.item(), active.count(), active.tries() + 1, active.dest()));
                 } else {
@@ -88,6 +110,7 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
             }
             active = null;
             request = null;
+            activeEarmarked = false;
             setChanged();
         }
         Order next = queue.poll();
@@ -98,13 +121,15 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
         BlockPos target = worldPosition.relative(toDropOff);
         Direction side = toDropOff.getOpposite();
         BlockPos disperser = core.disperser();
+        boolean viaDisperser = false;
         if (next.dest().isPresent()) {
             target = next.dest().get();
             side = Direction.UP;
-        } else if (disperser != null && level.getBlockEntity(next.tome()) instanceof RequisitionTomeBlockEntity tome && tome.outputMirror() != null) {
+        } else if (disperser != null && level.isLoaded(next.tome())
+                && level.getBlockEntity(next.tome()) instanceof RequisitionTomeBlockEntity tome && tome.outputMirror() != null) {
             target = disperser;
             side = Direction.UP;
-            core.earmark(next.tome(), next.item(), next.count());
+            viaDisperser = true;
         }
         ItemStack stack = next.item().toStack(next.count());
         GolemHelper.requestProvisioning(level, target, side, stack);
@@ -114,6 +139,10 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
             // Thaumaturge took no request (nobody can provide it): give up on this part of the order
             settle(next);
             active = null;
+            activeEarmarked = false;
+        } else if (viaDisperser) {
+            core.earmark(next.tome(), next.item(), next.count());
+            activeEarmarked = true;
         }
         setChanged();
     }

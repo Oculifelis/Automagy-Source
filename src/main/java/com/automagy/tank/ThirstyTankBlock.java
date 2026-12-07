@@ -94,9 +94,11 @@ public class ThirstyTankBlock extends BaseEntityBlock implements IInteractWithCa
         }
         if (stack.is(Items.GLASS_BOTTLE) && tank.fluid().getFluid().isSame(Fluids.WATER) && tank.fluid().getAmount() >= BOTTLE) {
             if (!level.isClientSide()) {
-                tank.tank().drain(new FluidStack(Fluids.WATER, BOTTLE), IFluidHandler.FluidAction.EXECUTE);
-                player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, PotionContents.createItemStack(Items.POTION, Potions.WATER)));
-                level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1f, 1f);
+                if (tank.tank().drain(new FluidStack(Fluids.WATER, BOTTLE), IFluidHandler.FluidAction.SIMULATE).getAmount() == BOTTLE) {
+                    tank.tank().drain(new FluidStack(Fluids.WATER, BOTTLE), IFluidHandler.FluidAction.EXECUTE);
+                    player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, PotionContents.createItemStack(Items.POTION, Potions.WATER)));
+                    level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 1f, 1f);
+                }
             }
             return ItemInteractionResult.SUCCESS;
         }

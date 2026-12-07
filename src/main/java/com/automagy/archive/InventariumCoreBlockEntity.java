@@ -199,11 +199,16 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
 
     /** The core whose ring holds the shelf at this position, if any. */
     public static @Nullable InventariumCoreBlockEntity atShelf(Level level, BlockPos shelf) {
+        if (!level.isLoaded(shelf) || ArchiveCapacity.of(level.getBlockState(shelf)) <= 0) {
+            return null;
+        }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                if ((dx != 0 || dz != 0) && level.getBlockEntity(shelf.offset(dx, 0, dz)) instanceof InventariumCoreBlockEntity core
-                        && core.formed) {
-                    return core;
+                if (dx != 0 || dz != 0) {
+                    BlockPos p = shelf.offset(dx, 0, dz);
+                    if (level.isLoaded(p) && level.getBlockEntity(p) instanceof InventariumCoreBlockEntity core && core.formed) {
+                        return core;
+                    }
                 }
             }
         }
@@ -214,7 +219,7 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
     static List<InventariumCoreBlockEntity> inRange(Level level, BlockPos pos) {
         List<InventariumCoreBlockEntity> out = new ArrayList<>();
         for (BlockPos p : LOADED.getOrDefault(level, Set.of())) {
-            if (level.getBlockEntity(p) instanceof InventariumCoreBlockEntity core && core.formed
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof InventariumCoreBlockEntity core && core.formed
                     && p.closerThan(pos, core.linkRange())) {
                 out.add(core);
             }
@@ -231,7 +236,8 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
         }
         form();
         for (BlockPos p : LOADED.getOrDefault(level, Set.of())) {
-            if (!p.equals(worldPosition) && level.getBlockEntity(p) instanceof InventariumCoreBlockEntity other && other.preferred) {
+            if (!p.equals(worldPosition) && level.isLoaded(p)
+                    && level.getBlockEntity(p) instanceof InventariumCoreBlockEntity other && other.preferred) {
                 other.preferred = false;
                 other.setChanged();
             }
@@ -351,24 +357,53 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
         return null;
     }
 
+    /** One tome's share of an item arriving at a dispersing mirror. */
+    record Claim(BlockPos tome, int count) {
+    }
+
     /** Remembers that this many of an item, on its way to a dispersing mirror, belong to a tome. */
     void earmark(BlockPos tome, ItemResource item, int count) {
         earmarks.computeIfAbsent(tome.immutable(), k -> new ArrayList<>()).add(new ItemStackCount(item, count));
     }
 
-    /** Which tome an item arriving at a dispersing mirror was ordered by, taking it off that tome's earmarks. */
-    @Nullable BlockPos claim(ItemResource item, int count) {
+    /** Removes an earmark whose provisioning request expired or was cancelled. */
+    void unearmark(BlockPos tome, ItemResource item, int count) {
+        List<ItemStackCount> list = earmarks.get(tome);
+        if (list == null) {
+            return;
+        }
+        int left = count;
+        for (int i = list.size() - 1; i >= 0 && left > 0; i--) {
+            ItemStackCount m = list.get(i);
+            if (m.item().equals(item)) {
+                if (m.count() <= left) {
+                    left -= m.count();
+                    list.remove(i);
+                } else {
+                    list.set(i, new ItemStackCount(item, m.count() - left));
+                    left = 0;
+                }
+            }
+        }
+        if (list.isEmpty()) {
+            earmarks.remove(tome);
+        }
+    }
+
+    /** Which tome an item arriving at a dispersing mirror was ordered by, taking up to its earmarked amount. */
+    @Nullable Claim claim(ItemResource item, int count) {
         for (var e : earmarks.entrySet()) {
             List<ItemStackCount> list = e.getValue();
             for (int i = 0; i < list.size(); i++) {
                 ItemStackCount m = list.get(i);
                 if (m.item().equals(item)) {
-                    if (m.count() <= count) {
+                    int take = Math.min(m.count(), count);
+                    if (m.count() <= take) {
                         list.remove(i);
                     } else {
-                        list.set(i, new ItemStackCount(item, m.count() - count));
+                        list.set(i, new ItemStackCount(item, m.count() - take));
                     }
-                    return e.getKey();
+                    return new Claim(e.getKey(), take);
                 }
             }
         }
@@ -392,6 +427,16 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
     @Override
     public void setRemoved() {
         super.setRemoved();
+        untrack();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        untrack();
+    }
+
+    private void untrack() {
         if (level != null) {
             Set<BlockPos> set = LOADED.get(level);
             if (set != null) {

@@ -133,10 +133,16 @@ public class EssentiaLocusBlockEntity extends BlockEntity implements com.automag
     }
 
     private @Nullable IAspectContainer container(BlockPos p) {
-        if (level == null || p.equals(worldPosition) || level.getBlockState(p).is(AMRegistry.ESSENTIA_AGGREGATOR.get())) {
+        if (level == null || p.equals(worldPosition) || !level.isLoaded(p)
+                || level.getBlockState(p).is(AMRegistry.ESSENTIA_AGGREGATOR.get())) {
             return null;
         }
         return level.getCapability(AspectCapabilities.CONTAINER, p, null);
+    }
+
+    /** Positions of the jars this locus watches; used so scanners do not double-count them alongside the locus. */
+    public Set<BlockPos> watchedSources() {
+        return Set.copyOf(sources);
     }
 
     private void recount() {
@@ -207,7 +213,21 @@ public class EssentiaLocusBlockEntity extends BlockEntity implements com.automag
     /** Draws from the watched containers, one after another, until the amount is met. */
     @Override
     public boolean drain(Holder<IAspect> aspect, int amount) {
-        if (level == null || !formed() || total.amountOf(aspect) < amount) {
+        if (amount <= 0) {
+            return true;
+        }
+        if (level == null || !formed()) {
+            return false;
+        }
+        int live = 0;
+        for (BlockPos p : sources) {
+            IAspectContainer c = container(p);
+            if (c != null) {
+                live += c.amountOf(aspect);
+            }
+        }
+        if (live < amount) {
+            recount();
             return false;
         }
         int left = amount;

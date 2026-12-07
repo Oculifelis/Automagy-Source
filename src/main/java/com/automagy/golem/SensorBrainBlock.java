@@ -82,7 +82,6 @@ public class SensorBrainBlock extends BaseEntityBlock implements IInteractWithCa
         if (level.getBlockEntity(pos) instanceof SensorBrainBlockEntity sensor) {
             sensor.resetFor(brain);
             if (brain != Brain.TERRA && !sensor.filter().isEmpty()) {
-                net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, sensor.filter());
                 sensor.setFilter(ItemStack.EMPTY);
             }
             sensor.refresh(level);

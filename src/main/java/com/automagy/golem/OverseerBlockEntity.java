@@ -200,7 +200,8 @@ public class OverseerBlockEntity extends BlockEntity implements net.minecraft.wo
                 }
                 continue;
             }
-            GolemWorkbenchBlockEntity bench = level.getBlockEntity(e.getValue().bench()) instanceof GolemWorkbenchBlockEntity b ? b : null;
+            GolemWorkbenchBlockEntity bench = level.isLoaded(e.getValue().bench())
+                    && level.getBlockEntity(e.getValue().bench()) instanceof GolemWorkbenchBlockEntity b ? b : null;
             if (entity instanceof EntityThaumaturgeGolem g && g.isAlive() && GolemLinks.linked(g, level, this, worldPosition)
                     && bench != null && bench.hasWorkFor(level, g)) {
                 bench.lend(g.getUUID(), now + LEASE);
@@ -278,7 +279,7 @@ public class OverseerBlockEntity extends BlockEntity implements net.minecraft.wo
             if (level.getEntity(e.getKey()) instanceof EntityThaumaturgeGolem g) {
                 GolemHomes.setHome(g, e.getValue().home().orElse(null));
             }
-            if (level.getBlockEntity(e.getValue().bench()) instanceof GolemWorkbenchBlockEntity b) {
+            if (level.isLoaded(e.getValue().bench()) && level.getBlockEntity(e.getValue().bench()) instanceof GolemWorkbenchBlockEntity b) {
                 b.unlend(e.getKey());
             }
         }
