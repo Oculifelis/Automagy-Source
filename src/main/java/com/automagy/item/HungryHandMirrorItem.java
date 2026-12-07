@@ -158,6 +158,7 @@ public class HungryHandMirrorItem extends Item {
             for (ItemStack list : lists(mirror)) {
                 send = Math.max(send, share(Filter.of(list), res, picked, held));
             }
+            send = Math.min(send, held);
             if (send > 0 && ItemHandMirror.transport(mirror, original.copyWithCount(send), player)) {
                 take(items, res, send);
                 picked -= send;
@@ -197,7 +198,7 @@ public class HungryHandMirrorItem extends Item {
             return 0;
         }
         if (f.white()) {
-            return picked;
+            return Math.min(picked, held);
         }
         return e.hasQty() ? Math.min(picked, held - e.qty()) : 0;
     }

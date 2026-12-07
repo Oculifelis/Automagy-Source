@@ -75,6 +75,10 @@
     "automagia:winter_rune_rock",
     "automagia:winter_rune_beast",
     "automagia:mending_font",
-    "automagia:sensor_brain"
+    "automagia:sensor_brain",
+    "automagia:skymind",
+    "automagia:sky_rune",
+    "automagia:sky_rune_rock",
+    "automagia:sky_rune_beast"
   ]
 }

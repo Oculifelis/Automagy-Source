@@ -776,6 +776,66 @@
         "aspect": "thaumaturge:machina",
         "amount": 2
       }
+    ],
+    "automagia:skymind": [
+      {
+        "aspect": "thaumaturge:aer",
+        "amount": 16
+      },
+      {
+        "aspect": "thaumaturge:alienis",
+        "amount": 8
+      },
+      {
+        "aspect": "thaumaturge:cognitio",
+        "amount": 8
+      },
+      {
+        "aspect": "thaumaturge:praecantatio",
+        "amount": 4
+      }
+    ],
+    "automagia:sky_rune": [
+      {
+        "aspect": "thaumaturge:terra",
+        "amount": 2
+      },
+      {
+        "aspect": "thaumaturge:alienis",
+        "amount": 1
+      }
+    ],
+    "automagia:sky_rune_rock": [
+      {
+        "aspect": "thaumaturge:terra",
+        "amount": 2
+      },
+      {
+        "aspect": "thaumaturge:alienis",
+        "amount": 1
+      },
+      {
+        "aspect": "thaumaturge:praecantatio",
+        "amount": 1
+      }
+    ],
+    "automagia:sky_rune_beast": [
+      {
+        "aspect": "thaumaturge:terra",
+        "amount": 2
+      },
+      {
+        "aspect": "thaumaturge:alienis",
+        "amount": 1
+      },
+      {
+        "aspect": "thaumaturge:praecantatio",
+        "amount": 1
+      },
+      {
+        "aspect": "thaumaturge:bestia",
+        "amount": 1
+      }
     ]
   }
 }

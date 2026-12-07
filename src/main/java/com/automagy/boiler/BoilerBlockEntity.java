@@ -113,37 +113,47 @@ public class BoilerBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, BoilerBlockEntity be) {
         boolean lit = be.burn > 0;
+        boolean dirty = false;
         if (be.burn > 0) {
             be.burn--;
+            dirty = true;
         }
         // essentia rises into the alembics one at a time
         if (!be.boiling.isEmpty() && level.getGameTime() % 5 == 0) {
-            be.vent(level, pos);
+            if (be.vent(level, pos)) {
+                dirty = true;
+            }
         }
         if (be.boiling.isEmpty() && be.fluid().getAmount() >= BUCKET) {
-            if (be.burn == 0) {
-                be.refuel(level);
+            if (be.burn == 0 && be.refuel(level)) {
+                dirty = true;
             }
-            if (be.burn > 0 && ++be.boil >= (be.fast ? BOIL_TIME / 2 : BOIL_TIME)) {
-                be.boil = 0;
-                be.boiling = aspectsOf(be.fluid().getFluid());
-                try (Transaction tx = Transaction.openRoot()) {
-                    be.tank.extract(0, FluidResource.of(be.fluid()), BUCKET, tx);
-                    tx.commit();
+            if (be.burn > 0) {
+                dirty = true;
+                if (++be.boil >= (be.fast ? BOIL_TIME / 2 : BOIL_TIME)) {
+                    be.boil = 0;
+                    be.boiling = aspectsOf(be.fluid().getFluid());
+                    try (Transaction tx = Transaction.openRoot()) {
+                        be.tank.extract(0, FluidResource.of(be.fluid()), BUCKET, tx);
+                        tx.commit();
+                    }
                 }
             }
         }
         if (lit != be.burn > 0) {
             level.setBlock(pos, state.setValue(BoilerBlock.LIT, be.burn > 0), Block.UPDATE_ALL);
+            dirty = true;
         }
-        be.setChanged();
+        if (dirty) {
+            be.setChanged();
+        }
     }
 
-    private void refuel(Level level) {
+    private boolean refuel(Level level) {
         ItemStack stack = fuel.getResource(0).toStack(fuel.getAmountAsInt(0));
         int time = stack.isEmpty() ? 0 : stack.getBurnTime(RecipeType.SMELTING, level.fuelValues());
         if (time <= 0) {
-            return;
+            return false;
         }
         fast = stack.is(TTItems.ALUMENTUM.get());
         burn = time;
@@ -155,19 +165,21 @@ public class BoilerBlockEntity extends BlockEntity {
         if (!rest.isEmpty() && fuel.getAmountAsInt(0) == 0) {
             fuel.set(0, ItemResource.of(rest), rest.getCount());
         }
+        return true;
     }
 
-    private void vent(Level level, BlockPos pos) {
+    private boolean vent(Level level, BlockPos pos) {
         AspectInstance next = boiling.entries().getFirst();
         for (int i = 1; i <= ALEMBICS; i++) {
             if (!(level.getBlockEntity(pos.above(i)) instanceof BlockEntityAlembic alembic)) {
-                return;
+                return false;
             }
             if (alembic.fill(next.aspect(), 1) == 0) {
                 boiling = boiling.reduce(next.aspect(), 1);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     public int signal() {

@@ -64,13 +64,17 @@ public class MercurialRedcrystalBlock extends RedcrystalBlock implements EntityB
         return mirror.dimension() == level.dimension() && mirror.pos().closerThan(pos, REACH + 0.5);
     }
 
-    /** Mercurial crystals on the far side of this crystal's mirror link. */
-    private static List<GlobalPos> partners(Level level, BlockPos pos) {
+    /** Clears all tracked bindings when a server stops so entries never leak across worlds. */
+    public static void clearBound() {
+        BOUND.clear();
+    }
+
+    /** Mercurial crystals on the far side of the given mirror link. */
+    static List<GlobalPos> partnersFor(Level level, @Nullable GlobalPos mirror) {
         MinecraftServer server = level.getServer();
-        if (server == null || !(level.getBlockEntity(pos) instanceof MercurialRedcrystalBlockEntity be) || be.mirror() == null) {
+        if (server == null || mirror == null) {
             return List.of();
         }
-        GlobalPos mirror = be.mirror();
         ServerLevel mirrorLevel = server.getLevel(mirror.dimension());
         if (mirrorLevel == null || !mirrorLevel.isLoaded(mirror.pos())
                 || !(mirrorLevel.getBlockEntity(mirror.pos()) instanceof BlockEntityMirrorBase glass)
@@ -81,11 +85,33 @@ public class MercurialRedcrystalBlock extends RedcrystalBlock implements EntityB
         return far == null ? List.of() : new ArrayList<>(far);
     }
 
+    /** Mercurial crystals on the far side of this crystal's mirror link. */
+    private static List<GlobalPos> partners(Level level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof MercurialRedcrystalBlockEntity be)) {
+            return List.of();
+        }
+        return partnersFor(level, be.mirror());
+    }
+
+    /** Notifies remote partners after unindexing this crystal before its BE is removed. */
+    static void notifyFarFor(Level level, @Nullable GlobalPos mirror, Block block) {
+        MinecraftServer server = level.getServer();
+        if (server == null || mirror == null) {
+            return;
+        }
+        for (GlobalPos far : partnersFor(level, mirror)) {
+            ServerLevel there = server.getLevel(far.dimension());
+            if (there != null && there.isLoaded(far.pos())) {
+                there.neighborChanged(far.pos(), block, null);
+            }
+        }
+    }
+
     @Override
     protected List<BlockPos> farPartners(Level level, BlockPos pos, BlockState state) {
         List<BlockPos> out = new ArrayList<>();
         for (GlobalPos far : partners(level, pos)) {
-            if (far.dimension() == level.dimension()) {
+            if (far.dimension() == level.dimension() && level.isLoaded(far.pos())) {
                 out.add(far.pos());
             }
         }
@@ -128,9 +154,9 @@ public class MercurialRedcrystalBlock extends RedcrystalBlock implements EntityB
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        if (level.getBlockEntity(pos) instanceof MercurialRedcrystalBlockEntity be) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MercurialRedcrystalBlockEntity be) {
             be.setMirror(stack.get(AMRegistry.LINK.get()));
-            update(level, pos, state);
+            update(level, pos, level.getBlockState(pos));
         }
     }
 

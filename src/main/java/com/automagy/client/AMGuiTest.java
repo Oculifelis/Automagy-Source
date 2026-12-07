@@ -403,7 +403,7 @@ final class AMGuiTest {
             checkBlock(mc, "overseer", OVERSEER, AMRegistry.OVERSEER.get());
             shot(mc, "overseer_block");
         });
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             int n = i;
             step(1, "minds", () -> AMClientAutotest.run(mc, List.of("tp @a " + (MINDS.getX() + n * 2 + 1) + " -60 8.4 180 22")));
             step(25, "minds shot", () -> shot(mc, "minds_" + n));

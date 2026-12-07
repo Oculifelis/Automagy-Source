@@ -63,7 +63,7 @@ public class RemoteComparatorBlockEntity extends BlockEntity {
         if (target != null && level.isLoaded(target) && !be.relaying()) {
             BlockState watched = level.getBlockState(target);
             if (watched.hasAnalogOutputSignal()) {
-                power = watched.getAnalogOutputSignal(level, target, Direction.UP);
+                power = Math.clamp(watched.getAnalogOutputSignal(level, target, Direction.UP), 0, 15);
             }
         }
         if (power != state.getValue(RemoteComparatorBlock.POWER)) {

@@ -30,16 +30,11 @@ import net.minecraft.world.phys.AABB;
  * workbench and scribe are set up for each, and everything is called directly, so nothing needs to tick.
  */
 final class WorkbenchOutputTest {
-    private static final BlockPos CORE = new BlockPos(24, 250, 8);
-    private static final BlockPos BENCH = new BlockPos(20, 250, 3);
-    private static final BlockPos BELOW = BENCH.below();
-    private static final BlockPos NORTH = BENCH.north();
-    private static final BlockPos TOME = new BlockPos(22, 250, 12);
-    private static final BlockPos NEAR = new BlockPos(18, 250, 10);
-    private static final BlockPos FAR = new BlockPos(18, 250, 13);
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
     private final ServerLevel level;
+    private final int ox, oz;
+    private final BlockPos CORE, BENCH, BELOW, NORTH, TOME, NEAR, FAR;
     private InventariumCoreBlockEntity core;
     private GreaterRequisitionTomeBlockEntity tome;
     private GolemWorkbenchBlockEntity bench;
@@ -47,6 +42,16 @@ final class WorkbenchOutputTest {
 
     private WorkbenchOutputTest(ServerLevel level) {
         this.level = level;
+        BlockPos spawn = level.getRespawnData().pos();
+        this.ox = spawn.getX() & ~15;
+        this.oz = spawn.getZ() & ~15;
+        this.CORE = new BlockPos(ox + 8, 250, oz + 8);
+        this.BENCH = new BlockPos(ox + 4, 250, oz + 3);
+        this.BELOW = BENCH.below();
+        this.NORTH = BENCH.north();
+        this.TOME = new BlockPos(ox + 6, 250, oz + 12);
+        this.NEAR = new BlockPos(ox + 2, 250, oz + 10);
+        this.FAR = new BlockPos(ox + 2, 250, oz + 13);
     }
 
     private interface Case {
@@ -141,12 +146,12 @@ final class WorkbenchOutputTest {
             bench.storage().clearContent();
             bench.patterns().clearContent();
         }
-        for (BlockPos p : BlockPos.betweenClosed(16, 247, 0, 27, 252, 15)) {
+        for (BlockPos p : BlockPos.betweenClosed(ox, 247, oz, ox + 11, 252, oz + 15)) {
             if (level.getBlockEntity(p) instanceof Container c) {
                 c.clearContent();
             }
         }
-        for (BlockPos p : BlockPos.betweenClosed(16, 247, 0, 27, 252, 15)) {
+        for (BlockPos p : BlockPos.betweenClosed(ox, 247, oz, ox + 11, 252, oz + 15)) {
             if (!level.getBlockState(p).isAir()) {
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), FLAGS);
             }

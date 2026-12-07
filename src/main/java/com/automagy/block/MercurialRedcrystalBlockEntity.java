@@ -50,6 +50,14 @@ public class MercurialRedcrystalBlockEntity extends BlockEntity {
     }
 
     @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        unindex();
+        if (level != null && !level.isClientSide() && mirror != null) {
+            MercurialRedcrystalBlock.notifyFarFor(level, mirror, state.getBlock());
+        }
+    }
+
+    @Override
     public void onLoad() {
         super.onLoad();
         index();

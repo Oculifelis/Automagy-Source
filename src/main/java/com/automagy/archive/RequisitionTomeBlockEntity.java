@@ -90,7 +90,8 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
             return;
         }
         ServerLevel far = server.getServer().getLevel(mirror.link.dimension());
-        if (far != null && far.getBlockEntity(mirror.link.pos()) instanceof BlockEntityMirror out && out.transportDirect(stack.copy())) {
+        if (far != null && far.isLoaded(mirror.link.pos())
+                && far.getBlockEntity(mirror.link.pos()) instanceof BlockEntityMirror out && out.transportDirect(stack.copy())) {
             slots.setItem(INPUT, ItemStack.EMPTY);
         }
     }

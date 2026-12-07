@@ -57,7 +57,7 @@ public class HourglassBlockEntity extends ConfigurableBlockEntity {
     }
 
     public int sandLevel() {
-        return remaining <= 0 ? 0 : Math.max(1, (int) Math.ceil(15.0 * remaining / length()));
+        return remaining <= 0 ? 0 : Math.clamp((int) Math.ceil(15.0 * remaining / length()), 1, 15);
     }
 
     /** Eighths of sand left in the top bulb, as the model draws it (HourglassBlock.SAND). */
@@ -129,7 +129,11 @@ public class HourglassBlockEntity extends ConfigurableBlockEntity {
 
     public void stepMundaneTime(Player player) {
         seconds = seconds >= 60 ? 5 : seconds + 5;
+        remaining = Math.min(remaining, length());
         setChanged();
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
         player.sendOverlayMessage(Component.translatable("automagia.msg.hourglass_time", seconds));
     }
 

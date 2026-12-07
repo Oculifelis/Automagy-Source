@@ -328,10 +328,9 @@ public class RedcrystalBlock extends AttachedBlock implements IInteractWithCaste
                 }
                 if (acceptsFrom(state, d)) {
                     b = Math.max(b, straightInput(level, pos, state, d));
-                }
-                // around a corner the signal comes in along the face, whatever side a variant takes from
-                if (d.getAxis() != f.getAxis()) {
-                    b = Math.max(b, cornerInput(level, pos, state, d));
+                    if (d.getAxis() != f.getAxis()) {
+                        b = Math.max(b, cornerInput(level, pos, state, d));
+                    }
                 }
             }
             return b;
@@ -410,6 +409,7 @@ public class RedcrystalBlock extends AttachedBlock implements IInteractWithCaste
         if (!moved) {
             level.updateNeighborsAt(pos, this);
             level.updateNeighborsAt(attachedTo(pos, state), this);
+            level.updateNeighborsAt(pos.relative(strongSide(state)), this);
             Direction f = state.getValue(FACING);
             for (Direction d : Direction.values()) {
                 if (d.getAxis() != f.getAxis()) {

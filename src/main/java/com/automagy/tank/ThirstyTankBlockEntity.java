@@ -297,11 +297,11 @@ public class ThirstyTankBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput in) {
         super.loadAdditional(in);
-        tank.deserialize(in);
         glyphs.clear();
         for (Direction dir : Direction.values()) {
             in.read("glyph_" + dir.getSerializedName(), ItemStack.CODEC).ifPresent(g -> glyphs.put(dir, g));
         }
+        tank.deserialize(in);
     }
 
     @Override

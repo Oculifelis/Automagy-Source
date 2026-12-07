@@ -122,12 +122,13 @@ public class MeldingMirrorBlockEntity extends BlockEntity {
 
         @Override
         public int insert(int i, ItemResource res, int amount, TransactionContext tx) {
-            if (res.isEmpty() || amount <= 0 || destination() == null) {
+            if (i != 0 || res.isEmpty() || amount <= 0 || destination() == null) {
                 return 0;
             }
+            int take = Math.min(amount, res.getMaxStackSize());
             updateSnapshots(tx);
-            pending.add(res.toStack(amount));
-            return amount;
+            pending.add(res.toStack(take));
+            return take;
         }
 
         @Override

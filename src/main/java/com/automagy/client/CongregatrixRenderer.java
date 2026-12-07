@@ -59,6 +59,7 @@ public class CongregatrixRenderer implements BlockEntityRenderer<CongregatrixBlo
     }
 
     public static class State extends BlockEntityRenderState {
+        public boolean valid;
         public Direction facing = Direction.UP;
         public float bob;
         public int tint = GOLEM_TINT;
@@ -75,10 +76,12 @@ public class CongregatrixRenderer implements BlockEntityRenderer<CongregatrixBlo
                                    ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(be, state, partialTicks, camera, breakProgress);
         if (!(be.getBlockState().getBlock() instanceof CongregatrixBlock)) {
+            state.valid = false;
             return;
         }
+        state.valid = true;
         state.facing = be.getBlockState().getValue(CongregatrixBlock.FACING);
-        float time = be.getLevel() == null ? 0 : be.getLevel().getGameTime() + partialTicks;
+        float time = be.getLevel() == null ? 0 : (be.getLevel().getGameTime() & 0xFFFFL) + partialTicks;
         state.bob = Mth.sin(time * 0.05F + (be.getBlockPos().asLong() & 63)) * 1.0F;
         state.tint = modeTint(be.modeMix(partialTicks));
         if (be.getLevel() instanceof ClientLevel level) {
@@ -91,6 +94,9 @@ public class CongregatrixRenderer implements BlockEntityRenderer<CongregatrixBlo
 
     @Override
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (!state.valid) {
+            return;
+        }
         TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(GLOW);
         Quaternionf turn = new Quaternionf().rotateY(-ModelFacing.rotY(state.facing) * Mth.DEG_TO_RAD)
                 .rotateX(-ModelFacing.rotX(state.facing) * Mth.DEG_TO_RAD);

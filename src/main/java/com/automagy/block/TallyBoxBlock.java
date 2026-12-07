@@ -148,6 +148,13 @@ public class TallyBoxBlock extends BaseEntityBlock implements IInteractWithCaste
     }
 
     @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean moved) {
+        if (!moved && state.getValue(POWERED)) {
+            level.updateNeighborsAt(pos.relative(state.getValue(FACING).getOpposite()), this);
+        }
+    }
+
+    @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }

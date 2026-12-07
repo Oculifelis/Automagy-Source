@@ -1,0 +1,132 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "aether_ii"
+    }
+  ],
+  "vis": "thaumaturge:aer",
+  "vis_cost": 10,
+  "lure_through": "air",
+  "going_wrong": [
+    {
+      "type": "flux",
+      "amount": 1
+    },
+    {
+      "type": "effect",
+      "effect": "minecraft:levitation",
+      "duration": 60,
+      "radius": 12
+    },
+    {
+      "type": "effect",
+      "effect": "minecraft:slow_falling",
+      "duration": 200,
+      "radius": 12
+    }
+  ],
+  "runes": {
+    "automagia:sky_rune": {
+      "kind": "basic",
+      "conjures": [
+        {
+          "block": "aether_ii:holystone",
+          "weight": 10
+        },
+        {
+          "block": "aether_ii:aether_dirt",
+          "weight": 4
+        },
+        {
+          "block": "aether_ii:quicksoil",
+          "weight": 3
+        },
+        {
+          "block": "aether_ii:skyroot_log",
+          "weight": 3
+        },
+        {
+          "block": "aether_ii:cold_aercloud",
+          "weight": 2
+        },
+        {
+          "block": "aether_ii:ambrosium_ore",
+          "weight": 1
+        },
+        {
+          "block": "aether_ii:zanite_ore",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:aer",
+          "amount": 1
+        },
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:skymind"
+    },
+    "automagia:sky_rune_rock": {
+      "kind": "block",
+      "conjures": [
+        {
+          "block": "aether_ii:holystone",
+          "weight": 1
+        }
+      ],
+      "cost": [
+        {
+          "aspect": "thaumaturge:terra",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:skymind"
+    },
+    "automagia:sky_rune_beast": {
+      "kind": "creature",
+      "conjures": [
+        {
+          "entity": "aether_ii:moa"
+        },
+        {
+          "entity": "aether_ii:phyg"
+        },
+        {
+          "entity": "aether_ii:sheepuff"
+        },
+        {
+          "entity": "aether_ii:aerbunny"
+        }
+      ],
+      "lure_cost": [
+        {
+          "aspect": "thaumaturge:alienis",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:motus",
+          "amount": 1
+        }
+      ],
+      "lure_every": 4,
+      "instability": 10,
+      "lure_distance": 6,
+      "cost": [
+        {
+          "aspect": "thaumaturge:bestia",
+          "amount": 2
+        },
+        {
+          "aspect": "thaumaturge:aer",
+          "amount": 1
+        }
+      ],
+      "mind": "automagia:skymind"
+    }
+  }
+}

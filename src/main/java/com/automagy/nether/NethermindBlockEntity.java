@@ -62,6 +62,7 @@ public class NethermindBlockEntity extends BlockEntity {
 
     private State state = State.IDLE;
     private int timer;
+    private int nextInterval = BASE_INTERVAL - 6 * 12;
     private int lurePaid;
     /** How many times the rift has gone wrong while active, for mishaps that come only every so often. */
     private int wrongs;
@@ -231,6 +232,10 @@ public class NethermindBlockEntity extends BlockEntity {
             }
         }
         if (be.timer < BASE_INTERVAL - 6 * 12) {
+            be.nextInterval = BASE_INTERVAL - 6 * 12;
+            return;
+        }
+        if (be.timer < be.nextInterval) {
             return;
         }
         Survey s = be.survey();
@@ -238,10 +243,13 @@ public class NethermindBlockEntity extends BlockEntity {
             be.stop();
             return;
         }
-        if (be.timer < BASE_INTERVAL - 6 * Math.min(12, s.celerity())) {
+        int target = BASE_INTERVAL - 6 * Math.min(12, s.celerity());
+        if (be.timer < target) {
+            be.nextInterval = target;
             return;
         }
         be.timer = 0;
+        be.nextInterval = BASE_INTERVAL - 6 * 12;
         be.conjure(server, s, false);
     }
 

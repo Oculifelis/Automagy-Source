@@ -37,6 +37,7 @@ public class OverseerRenderer implements BlockEntityRenderer<OverseerBlockEntity
     }
 
     public static class State extends BlockEntityRenderState {
+        public boolean valid;
         public float yaw, pitch, bob;
         public Vec3 centre = Vec3.ZERO;
         public Direction facing = Direction.UP;
@@ -53,13 +54,15 @@ public class OverseerRenderer implements BlockEntityRenderer<OverseerBlockEntity
                                    ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(be, state, partialTicks, camera, breakProgress);
         if (!(be.getBlockState().getBlock() instanceof OverseerBlock)) {
+            state.valid = false;
             return;
         }
+        state.valid = true;
         state.facing = be.getBlockState().getValue(OverseerBlock.FACING);
         state.yaw = be.prevYaw + Mth.wrapDegrees((be.yaw - be.prevYaw) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD * partialTicks;
         state.pitch = Mth.lerp(partialTicks, be.prevPitch, be.pitch);
         long seed = be.getBlockPos().asLong();
-        float time = be.getLevel() == null ? 0 : be.getLevel().getGameTime() + partialTicks;
+        float time = be.getLevel() == null ? 0 : (be.getLevel().getGameTime() & 0xFFFFL) + partialTicks;
         state.bob = Mth.sin(time * 0.07F + (seed & 63)) * 0.6F;
         state.centre = be.eyeCentre().subtract(Vec3.atLowerCornerOf(be.getBlockPos()));
         if (be.getLevel() instanceof ClientLevel level) {
@@ -69,6 +72,9 @@ public class OverseerRenderer implements BlockEntityRenderer<OverseerBlockEntity
 
     @Override
     public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (!state.valid) {
+            return;
+        }
         TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(EYE);
         Quaternionf look = new Quaternionf().rotateY(state.yaw).rotateX(state.pitch);
         Direction f = state.facing;

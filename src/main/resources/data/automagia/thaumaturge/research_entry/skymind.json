@@ -1,0 +1,60 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "aether_ii"
+    }
+  ],
+  "category": "automagia:automagy",
+  "name": "research.automagia.skymind.title",
+  "parents": [
+    "automagia:nethermind",
+    "automagia:dimensionlure"
+  ],
+  "column": 24,
+  "row": 1,
+  "icons": [
+    "automagia:skymind"
+  ],
+  "stages": [
+    {
+      "text": "research.automagia.skymind.stage_0",
+      "required_knowledge": [
+        {
+          "type": "theory",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        },
+        {
+          "type": "observation",
+          "category": "thaumaturge:infusion",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "text": "research.automagia.skymind.stage_1",
+      "recipes": [
+        "automagia:arcane/sky_rune",
+        "automagia:infusion/skymind",
+        "automagia:arcane/sky_rune_rock",
+        "automagia:arcane/sky_rune_beast"
+      ]
+    }
+  ],
+  "note_aspects": [
+    {
+      "aspect": "thaumaturge:aer",
+      "amount": 5
+    },
+    {
+      "aspect": "thaumaturge:alienis",
+      "amount": 4
+    },
+    {
+      "aspect": "thaumaturge:cognitio",
+      "amount": 3
+    }
+  ],
+  "complexity": 3
+}

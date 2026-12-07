@@ -24,7 +24,8 @@ public record CraftingKeyPayload() implements CustomPacketPayload {
     }
 
     private static void handle(CraftingKeyPayload payload, IPayloadContext ctx) {
-        if (ctx.player() instanceof ServerPlayer player && !(player.containerMenu instanceof FocusCraftingMenu)) {
+        if (ctx.player() instanceof ServerPlayer player && player.isAlive() && !player.isSpectator()
+                && !(player.containerMenu instanceof FocusCraftingMenu)) {
             FocusCrafting.openFromKey(player);
         }
     }

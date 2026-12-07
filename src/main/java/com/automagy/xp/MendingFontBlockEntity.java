@@ -65,7 +65,8 @@ public class MendingFontBlockEntity extends BlockEntity {
         Concentrate.Font f = font();
         FluidStack now = fluid();
         int mb = Concentrate.mbPerPoint(now.getFluid());
-        return f == null || mb <= 0 || now.isEmpty() ? 0 : Math.max(1, (int) (15L * now.getAmount() / ((long) f.capacity() * mb)));
+        return f == null || mb <= 0 || now.isEmpty() ? 0
+                : Math.clamp((int) (15L * now.getAmount() / ((long) f.capacity() * mb)), 1, 15);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MendingFontBlockEntity font) {

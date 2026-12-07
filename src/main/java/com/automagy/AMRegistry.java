@@ -480,6 +480,7 @@ public final class AMRegistry {
         mind("undermind", "under_rune", "undergarden", MapColor.COLOR_GRAY, List.of("", "rock", "beast"));
         mind("stellarmind", "stellar_rune", "aerialhell", MapColor.COLOR_LIGHT_BLUE, List.of("", "rock", "beast"));
         mind("wintermind", "winter_rune", "auroral", MapColor.ICE, List.of("", "rock", "beast"));
+        mind("skymind", "sky_rune", "aether_ii", MapColor.QUARTZ, List.of("", "rock", "beast"));
     }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NethermindBlockEntity>> MIND_BE = BLOCK_ENTITIES.register("mind",

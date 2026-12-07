@@ -18,16 +18,26 @@ final class Essentia {
     }
 
     static List<IAspectContainer> around(Level level, BlockPos center, int radius) {
-        List<IAspectContainer> found = new ArrayList<>();
+        java.util.LinkedHashMap<BlockPos, IAspectContainer> byPos = new java.util.LinkedHashMap<>();
+        java.util.Set<BlockPos> watched = new java.util.HashSet<>();
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
-            if (level.getBlockEntity(p) != null) {
-                IAspectContainer c = level.getCapability(AspectCapabilities.CONTAINER, p.immutable(), null);
+            if (!level.isLoaded(p)) {
+                continue;
+            }
+            net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(p);
+            if (be != null) {
+                BlockPos at = p.immutable();
+                if (be instanceof com.automagy.locus.EssentiaLocusBlockEntity locus && locus.formed()) {
+                    watched.addAll(locus.watchedSources());
+                }
+                IAspectContainer c = level.getCapability(AspectCapabilities.CONTAINER, at, null);
                 if (c != null) {
-                    found.add(c);
+                    byPos.put(at, c);
                 }
             }
         }
-        return found;
+        watched.forEach(byPos::remove);
+        return new ArrayList<>(byPos.values());
     }
 
     /** Drains the whole cost from the containers, or nothing at all if they hold too little. */
@@ -37,6 +47,7 @@ final class Essentia {
                 return false;
             }
         }
+        boolean ok = true;
         for (AspectInstance a : cost.entries()) {
             int left = a.amount();
             for (IAspectContainer j : jars) {
@@ -48,8 +59,11 @@ final class Essentia {
                     break;
                 }
             }
+            if (left > 0) {
+                ok = false;
+            }
         }
-        return true;
+        return ok;
     }
 
     static boolean holds(List<IAspectContainer> jars, ResourceKey<IAspect> aspect) {

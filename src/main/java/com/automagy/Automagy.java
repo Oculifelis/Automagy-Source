@@ -65,6 +65,8 @@ public final class Automagy {
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onEntityInteract);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent e) ->
                 e.sendRecipes(AMRegistry.INFUSION_ENCHANTING.get()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) ->
+                com.automagy.block.MercurialRedcrystalBlock.clearBound());
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {

@@ -66,8 +66,11 @@ public record InfusionEnchantingRecipe(Holder<Enchantment> enchantment, Ingredie
         if (!catalyst.test(stack) || nextLevel(stack) > enchantment.value().getMaxLevel()) {
             return false;
         }
-        return EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack) > 0
-                || EnchantmentHelper.isEnchantmentCompatible(EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet(), enchantment);
+        if (EnchantmentHelper.getItemEnchantmentLevel(enchantment, stack) == 0
+                && !EnchantmentHelper.isEnchantmentCompatible(EnchantmentHelper.getEnchantmentsForCrafting(stack).keySet(), enchantment)) {
+            return false;
+        }
+        return matchComponents(input.components()) != null;
     }
 
     @Override

@@ -26,8 +26,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 public class GolemInhibitorBlockEntity extends BlockEntity implements GolemLinks.Device {
     private static final int RADIUS_PER_FETTER = 4;
     private static final int MAX_FETTERS = 4;
-    /** Loaded inhibitors per level, so a golem's fetter check need not search blocks. */
-    private static final Map<Level, Set<GolemInhibitorBlockEntity>> LOADED = new WeakHashMap<>();
+    /** Loaded inhibitors per level, stored by position so values never hold a strong reference to the level. */
+    private static final Map<Level, Set<BlockPos>> LOADED = new WeakHashMap<>();
 
     private final Set<UUID> golems = new HashSet<>();
     private boolean exclusive;
@@ -39,12 +39,17 @@ public class GolemInhibitorBlockEntity extends BlockEntity implements GolemLinks
 
     /** Whether an inhibitor holds this golem still (called from the golem's fetter check). */
     public static boolean inhibits(Entity golem) {
-        Set<GolemInhibitorBlockEntity> here = LOADED.get(golem.level());
+        Level level = golem.level();
+        if (level.isClientSide()) {
+            return false;
+        }
+        Set<BlockPos> here = LOADED.get(level);
         if (here == null) {
             return false;
         }
-        for (GolemInhibitorBlockEntity be : here) {
-            if (be.radius > 0 && golem.blockPosition().closerThan(be.worldPosition, be.radius)
+        for (BlockPos p : here) {
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof GolemInhibitorBlockEntity be
+                    && be.radius > 0 && golem.blockPosition().closerThan(be.worldPosition, be.radius)
                     && GolemLinks.linked(golem, be.level, be, be.worldPosition) == be.exclusive) {
                 return true;
             }
@@ -89,17 +94,27 @@ public class GolemInhibitorBlockEntity extends BlockEntity implements GolemLinks
     public void onLoad() {
         super.onLoad();
         if (level != null && !level.isClientSide()) {
-            LOADED.computeIfAbsent(level, l -> new HashSet<>()).add(this);
+            LOADED.computeIfAbsent(level, l -> new HashSet<>()).add(worldPosition.immutable());
         }
     }
 
     @Override
     public void setRemoved() {
         super.setRemoved();
+        untrack();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        super.onChunkUnloaded();
+        untrack();
+    }
+
+    private void untrack() {
         if (level != null) {
-            Set<GolemInhibitorBlockEntity> here = LOADED.get(level);
+            Set<BlockPos> here = LOADED.get(level);
             if (here != null) {
-                here.remove(this);
+                here.remove(worldPosition);
             }
         }
     }

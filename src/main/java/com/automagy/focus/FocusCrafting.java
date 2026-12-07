@@ -45,7 +45,8 @@ public final class FocusCrafting {
 
     static void openFromCast(ServerPlayer player, CraftingGridEffect effect, Upgrades upgrades) {
         for (InteractionHand hand : InteractionHand.values()) {
-            if (player.getItemInHand(hand).getItem() instanceof ICaster) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.getItem() instanceof ICaster caster && node(caster.getFocusStack(stack)) != null) {
                 open(player, hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : Inventory.SLOT_OFFHAND,
                         effect, upgrades);
                 return;

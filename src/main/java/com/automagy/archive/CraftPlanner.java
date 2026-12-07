@@ -21,6 +21,7 @@ import java.util.function.Function;
  */
 public final class CraftPlanner<K> {
     public static final int DEPTH = 4;
+    /** How many of an item's recipes are tried, those whose ingredients can be had first. */
     private static final int OPTIONS = 4;
     /** How many of a slot's fitting items are tried when none of them is at hand in full. */
     private static final int ALTERNATIVES = 3;
@@ -166,9 +167,10 @@ public final class CraftPlanner<K> {
             return Math.max(0, r);
         }
         path.add(item);
-        List<Recipe<K>> options = recipes.apply(item);
-        for (int o = 0; o < Math.min(OPTIONS, options.size()) && r > 0; o++) {
-            Recipe<K> opt = options.get(o);
+        for (Recipe<K> opt : options(c, item, depth)) {
+            if (r <= 0) {
+                break;
+            }
             int crafts = (r + opt.count() - 1) / opt.count();
             int k = maxCrafts(c, opt, crafts, depth, path);
             if (k <= 0 || !craft(c, opt, k, depth, path, top ? order : -1, top)) {
@@ -282,8 +284,8 @@ public final class CraftPlanner<K> {
         }
         boolean can = had(c, item) > 0;
         if (!can && depth < DEPTH) {
-            for (Recipe<K> opt : recipes.apply(item).stream().limit(OPTIONS).toList()) {
-                can = opt.slots().stream().allMatch(alts -> alts.isEmpty() || alts.stream().anyMatch(a -> possible(c, a, depth + 1)));
+            for (Recipe<K> opt : recipes.apply(item)) {
+                can = possible(c, opt, depth);
                 if (can) {
                     break;
                 }
@@ -291,6 +293,32 @@ public final class CraftPlanner<K> {
         }
         c.possible.get(depth).put(item, can);
         return can;
+    }
+
+    private boolean possible(Ctx<K> c, Recipe<K> opt, int depth) {
+        return opt.slots().stream().allMatch(alts -> alts.isEmpty() || alts.stream().anyMatch(a -> possible(c, a, depth + 1)));
+    }
+
+    /** The recipes to try for {@code item}: at most {@value #OPTIONS}, the possible ones before the others. */
+    private List<Recipe<K>> options(Ctx<K> c, K item, int depth) {
+        List<Recipe<K>> all = recipes.apply(item);
+        if (all.size() <= OPTIONS) {
+            return all;
+        }
+        List<Recipe<K>> out = new ArrayList<>();
+        List<Recipe<K>> rest = new ArrayList<>();
+        for (Recipe<K> opt : all) {
+            if (possible(c, opt, depth)) {
+                out.add(opt);
+                if (out.size() == OPTIONS) {
+                    return out;
+                }
+            } else if (rest.size() < OPTIONS) {
+                rest.add(opt);
+            }
+        }
+        out.addAll(rest.subList(0, Math.min(rest.size(), OPTIONS - out.size())));
+        return out;
     }
 
     /**
@@ -309,7 +337,7 @@ public final class CraftPlanner<K> {
         Recipe<K> best = null;
         int bestScore = 0;
         if (depth < DEPTH && !path.contains(item)) {
-            for (Recipe<K> opt : recipes.apply(item).stream().limit(OPTIONS).toList()) {
+            for (Recipe<K> opt : options(c, item, depth)) {
                 int score = 0;
                 for (K g : grid(c, opt, 1, depth + 1, path)) {
                     if (g != null && !path.contains(g) && (c.bench.getOrDefault(g, 0) + c.archive.getOrDefault(g, 0) > 0

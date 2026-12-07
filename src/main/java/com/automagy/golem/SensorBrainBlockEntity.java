@@ -187,7 +187,7 @@ public class SensorBrainBlockEntity extends BlockEntity {
         boolean core = false;
         List<TallySource> tomes = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-radius, -radius, -radius), worldPosition.offset(radius, radius, radius))) {
-            if (p.equals(worldPosition)) {
+            if (p.equals(worldPosition) || !level.isLoaded(p)) {
                 continue;
             }
             BlockPos at = p.immutable();
@@ -226,8 +226,11 @@ public class SensorBrainBlockEntity extends BlockEntity {
     private int essentia(Level level, int radius) {
         long total = 0;
         for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-radius, -radius, -radius), worldPosition.offset(radius, radius, radius))) {
+            if (p.equals(worldPosition) || !level.isLoaded(p)) {
+                continue;
+            }
             BlockPos at = p.immutable();
-            if (at.equals(worldPosition) || level.getBlockEntity(at) == null) {
+            if (level.getBlockEntity(at) == null) {
                 continue;
             }
             IAspectContainer container = level.getCapability(AspectCapabilities.CONTAINER, at, null);
@@ -262,7 +265,9 @@ public class SensorBrainBlockEntity extends BlockEntity {
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 BlockPos p = worldPosition.offset(dx * 16, 0, dz * 16);
-                total += flux ? AuraHelper.getFlux(level, p) : AuraHelper.getVis(level, p);
+                if (level.isLoaded(p)) {
+                    total += flux ? AuraHelper.getFlux(level, p) : AuraHelper.getVis(level, p);
+                }
             }
         }
         return (int) Math.floor(Math.max(0, total));
@@ -273,10 +278,7 @@ public class SensorBrainBlockEntity extends BlockEntity {
         if (brain.item() != null) {
             Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, new ItemStack(brain.item()));
         }
-        if (!filter.isEmpty()) {
-            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, filter);
-            filter = ItemStack.EMPTY;
-        }
+        filter = ItemStack.EMPTY;
     }
 
     @Override
