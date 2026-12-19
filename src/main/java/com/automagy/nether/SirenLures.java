@@ -35,6 +35,9 @@ public final class SirenLures {
     }
 
     public static void onEntityTick(EntityTickEvent.Post event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.SIREN_LURES)) {
+            return;
+        }
         if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide() || mob.tickCount % 20 != 0
                 || SirenLureBlockEntity.loaded(mob.level()).isEmpty() || mob.is(IMMUNE) || mob.getTarget() != null) {
             return;

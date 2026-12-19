@@ -133,12 +133,12 @@ public class EagerChestBlockEntity extends DeviceChestBlockEntity {
                 if (e == null) {
                     continue;
                 }
-                n = (e.hasQty() ? e.qty() : s.getMaxStackSize()) - countIn(inv, res, 0);
+                n = (e.hasQty() ? e.qty() : s.getMaxStackSize()) - countIn(inv, f, e, 0);
             } else {
                 if (e != null && !e.hasQty()) {
                     continue;
                 }
-                n = e == null ? s.getCount() : count(res) - e.qty();
+                n = e == null ? s.getCount() : countMatching(f, e) - e.qty();
             }
             n = Math.min(n, s.getCount());
             if (n > 0) {
@@ -163,12 +163,12 @@ public class EagerChestBlockEntity extends DeviceChestBlockEntity {
                 if (e == null) {
                     continue;
                 }
-                n = e.hasQty() ? e.qty() - count(res) : s.getCount();
+                n = e.hasQty() ? e.qty() - countMatching(f, e) : s.getCount();
             } else {
                 if (e != null && !e.hasQty()) {
                     continue;
                 }
-                n = e == null ? s.getCount() : countIn(inv, res, HOTBAR) - e.qty();
+                n = e == null ? s.getCount() : countIn(inv, f, e, HOTBAR) - e.qty();
             }
             n = Math.min(n, s.getCount());
             if (n > 0) {
@@ -196,11 +196,22 @@ public class EagerChestBlockEntity extends DeviceChestBlockEntity {
         inv.setChanged();
     }
 
-    private static int countIn(Inventory inv, ItemResource res, int from) {
+    private int countMatching(Filter filter, RunicList.Entry entry) {
+        int count = 0;
+        for (int slot = 0; slot < getContainerSize(); slot++) {
+            ItemStack stack = getItem(slot);
+            if (filter.entry(ItemResource.of(stack)) == entry) {
+                count += stack.getCount();
+            }
+        }
+        return count;
+    }
+
+    private static int countIn(Inventory inv, Filter filter, RunicList.Entry entry, int from) {
         int n = 0;
         var items = inv.getNonEquipmentItems();
         for (int j = from; j < items.size(); j++) {
-            if (res.matches(items.get(j))) {
+            if (filter.entry(ItemResource.of(items.get(j))) == entry) {
                 n += items.get(j).getCount();
             }
         }

@@ -51,7 +51,7 @@ final class AMSortTest {
     private static List<String> ghosts, machine;
     private static String arrangement;
     private static int inputs;
-    private static boolean sorted;
+    private static final List<String> SORTED = new ArrayList<>();
     private static final List<String> BAD = new ArrayList<>();
 
     private AMSortTest() {
@@ -101,7 +101,7 @@ final class AMSortTest {
         AMGuiTest.step(1, "sorted", () -> {
             boolean sorter = Arrays.stream(SORTERS).anyMatch(ModList.get()::isLoaded);
             AMGuiTest.check("sorting: " + (sorter ? "a sorting mod sorted something" : "nothing sorts without a sorting mod"),
-                    sorted == sorter);
+                    SORTED.isEmpty() != sorter);
         });
         AMGuiTest.hold(mc, () -> ItemStack.EMPTY);
         AMGuiTest.step(1, "creative", () -> AMClientAutotest.run(mc, List.of("gamemode creative @a", "clear @a")));
@@ -250,7 +250,11 @@ final class AMSortTest {
             if (!m.equals(machine)) {
                 BAD.add(what + ": machine slots " + machine + " became " + m);
             }
-            sorted |= !arrangement.equals(AMGuiTest.serverPlayer(mc, AMSortTest::rest));
+            String rest = AMGuiTest.serverPlayer(mc, AMSortTest::rest);
+            if (!arrangement.equals(rest)) {
+                SORTED.add(what + " in " + mc.screen);
+                LOG.info("AMTEST INFO {}: {} became {}", SORTED.getLast(), arrangement, rest);
+            }
         }
     }
 

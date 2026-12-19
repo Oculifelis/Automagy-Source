@@ -32,7 +32,41 @@
       "recipes": [
         "automagia:arcane/inventarium_core",
         "automagia:arcane/unseen_scribe"
-      ]
+      ],
+      "construct": {
+        "x_size": 3,
+        "y_size": 3,
+        "z_size": 3,
+        "cells": [
+          "minecraft:bookshelf",
+          "minecraft:bookshelf",
+          "minecraft:bookshelf",
+          "minecraft:bookshelf",
+          "automagia:inventarium_core",
+          "minecraft:bookshelf",
+          "minecraft:bookshelf",
+          "minecraft:bookshelf",
+          "minecraft:bookshelf",
+          "",
+          "",
+          "",
+          "",
+          "thaumaturge:crystal_ordo",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "thaumaturge:amber_block",
+          "",
+          "",
+          "",
+          ""
+        ]
+      }
     }
   ],
   "note_aspects": [

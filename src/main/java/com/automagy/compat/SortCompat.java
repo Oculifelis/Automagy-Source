@@ -32,6 +32,9 @@ public final class SortCompat {
     }
 
     public static void enqueue(InterModEnqueueEvent event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.SORTING_MODS)) {
+            return;
+        }
         if (ModList.get().isLoaded("inventorysorter")) {
             SLOTS.forEach(c -> InterModComms.sendTo("inventorysorter", "slotblacklist", c::getName));
         }

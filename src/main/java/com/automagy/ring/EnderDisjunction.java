@@ -46,6 +46,9 @@ public record EnderDisjunction(float damage, double range, int perditio, float s
     }
 
     public static void onTeleport(EntityTeleportEvent.EnderEntity event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.ENDER_DISJUNCTION)) {
+            return;
+        }
         LivingEntity creature = event.getEntityLiving();
         if (!(creature.level() instanceof ServerLevel level)) {
             return;

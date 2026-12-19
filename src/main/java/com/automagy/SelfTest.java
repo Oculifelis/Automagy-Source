@@ -54,8 +54,11 @@ final class SelfTest {
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> run(e.getServer().registryAccess()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> PickupGateTest.run(e.getServer()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> BehaviourTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.block.EagerChestQuotaTest.run(e.getServer().overworld()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> FinalFeaturesTest.run(e.getServer()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> FixChecksTest.run(e.getServer()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.focus.CraftingKeyTest.run(e.getServer().overworld()));
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.archive.ArchiveLinksTest.run(e.getServer().overworld()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.archive.NegativeCoordsTest.run(e.getServer()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> com.automagy.archive.LiveGolemTest.run(e.getServer()));
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> states(e.getServer().isDedicatedServer()));
@@ -64,7 +67,8 @@ final class SelfTest {
                 NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
                     int ticks = e.getServer().getTickCount();
                     if (!stopping && ticks > 100 && (com.automagy.archive.NegativeCoordsTest.done()
-                            && com.automagy.archive.LiveGolemTest.done() || ticks > 24000)) {
+                            && com.automagy.archive.LiveGolemTest.done()
+                            && com.automagy.archive.WorkbenchOutputTest.done() || ticks > 24000)) {
                         stopping = true;
                         Automagy.LOG.info("SELFTEST DONE, stopping the server");
                         e.getServer().halt(false);

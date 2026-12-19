@@ -53,8 +53,9 @@ public abstract class ArchiveNodeBlockEntity extends BlockEntity {
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
-        InventariumCoreBlockEntity core = core();
-        if (core != null) {
+        // a core whose structure is broken still remembers this node, so it is told as well
+        if (corePos != null && level != null && level.isLoaded(corePos)
+                && level.getBlockEntity(corePos) instanceof InventariumCoreBlockEntity core) {
             core.unlink(kind(), worldPosition);
         }
     }

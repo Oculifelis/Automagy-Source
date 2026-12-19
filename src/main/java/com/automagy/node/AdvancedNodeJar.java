@@ -42,6 +42,9 @@ public final class AdvancedNodeJar {
     }
 
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.NODE_JAR_FOCUS)) {
+            return;
+        }
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof ICaster caster) || !caster.getFocusStack(stack).isEmpty()
                 || !event.getLevel().getBlockState(event.getPos()).is(LID)) {

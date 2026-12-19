@@ -75,12 +75,12 @@ public final class CraftRecipes {
                 continue;
             }
             out.computeIfAbsent(product.getItem(), k -> new ArrayList<>())
-                    .add(new CraftPlanner.Recipe<>(slots, product.getItem(), product.getCount()));
+                    .add(new CraftPlanner.Recipe<>(slots, product.getItem(), product.getCount(), h.id().identifier().toString()));
         }
         return out;
     }
 
     private static List<Item> items(Ingredient ing) {
-        return ing.items().map(Holder::value).toList();
+        return ing.items().map(Holder::value).filter(item -> ing.test(new ItemStack(item))).toList();
     }
 }

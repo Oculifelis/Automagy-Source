@@ -1,7 +1,6 @@
 package com.automagy.archive;
 
 import com.automagy.AMRegistry;
-import com.leclowndu93150.thaumaturge.api.aura.AuraHelper;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -25,11 +24,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * The unseen scribe. The container behind it sets the one kind of container it reads (a scrivener's oculus on top adds
  * more kinds and widens the area); it reads every container of those kinds in the 7x7x7 around it and tells its
- * Inventarium core what they hold. Each reading costs {@value #VIS_PER_READ} vis from the aura. A container with more
+ * Inventarium core what they hold. Each reading costs vis from the aura ({@link ScribeReadCost}). A container another scribe of
+ * the same core has read is left to that scribe. A container with more
  * slots than the core has free is left out whole, with black smoke over the scribe.
  */
 public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
-    public static final float VIS_PER_READ = 0.05f;
     private static final int PERIOD = 40;
     private static final int RADIUS = 3;
 
@@ -63,6 +62,10 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
     /** Whether its last reading took in the container at this position. */
     boolean reads(BlockPos pos) {
         return readAt != null && readAt.contains(pos);
+    }
+
+    Set<BlockPos> readPositions() {
+        return readAt == null ? Set.of() : readAt;
     }
 
     private Set<Block> kinds() {
@@ -103,6 +106,7 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
         Map<ItemResource, Integer> out = new HashMap<>();
         Set<BlockPos> seen = new HashSet<>();
         Set<BlockPos> at = new HashSet<>();
+        Set<BlockPos> others = core.readByOthers(this);
         int taken = 0;
         boolean leftOut = false;
         int r = radius();
@@ -116,6 +120,9 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
             if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
                 other = p.relative(ChestBlock.getConnectedDirection(s)).immutable();
                 seen.add(other);
+            }
+            if (others.contains(p) || other != null && others.contains(other)) {
+                continue;
             }
             ResourceHandler<ItemResource> h = level.getCapability(Capabilities.Item.BLOCK, p, null);
             if (h == null) {
@@ -160,10 +167,9 @@ public class UnseenScribeBlockEntity extends ArchiveNodeBlockEntity {
             be.used = 0;
             return;
         }
-        if (AuraHelper.drainVis(level, pos, VIS_PER_READ, true) < VIS_PER_READ) {
+        if (!ScribeReadCost.of(state).pay(level, pos)) {
             return;
         }
-        AuraHelper.drainVis(level, pos, VIS_PER_READ, false);
         be.scan(core);
     }
 

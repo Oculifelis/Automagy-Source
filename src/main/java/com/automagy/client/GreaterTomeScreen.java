@@ -3,6 +3,7 @@ package com.automagy.client;
 import com.automagy.archive.ArchiveMenu;
 import com.automagy.archive.GreaterRequisitionTomeBlockEntity;
 import com.automagy.archive.GreaterTomeMenu;
+import com.automagy.archive.TomeLineAction;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -198,20 +199,23 @@ public class GreaterTomeScreen extends AbstractContainerScreen<GreaterTomeMenu> 
             send(GreaterTomeMenu.STOCK);
             return true;
         }
+        GreaterRequisitionTomeBlockEntity current = tome();
         int line = lineAt(mx, my);
-        if (line >= 0) {
+        if (line >= 0 && current != null) {
             int ry = ROW_Y + (line - scroll[tab]) * ROW_H;
             if (tab == 1 && button == 0) {
                 boolean minus = in(x, y, SMALL_MINUS_X, ry + SMALL_DY, SMALL, SMALL);
                 boolean plus = in(x, y, SMALL_PLUS_X, ry + SMALL_DY, SMALL, SMALL);
                 if (minus || plus) {
                     held = HELD_LINE + line * 2 + (plus ? 1 : 0);
-                    send(GreaterTomeMenu.STOCK_STEP + line * 4 + (plus ? 1 : 0) + (shift ? 2 : 0));
+                    send(new TomeLineAction(current.stock().get(line).id(), (plus ? 1 : 0) + (shift ? 2 : 0)).button());
                     return true;
                 }
             }
             if (button == 1 && tab < 2) {
-                send((tab == 0 ? GreaterTomeMenu.CANCEL_ORDER : GreaterTomeMenu.CANCEL_STOCK) + line);
+                int target = tab == 0 ? current.orders().get(line).id() : current.stock().get(line).id();
+                int action = tab == 0 ? TomeLineAction.CANCEL_ORDER : TomeLineAction.CANCEL_STOCK;
+                send(new TomeLineAction(target, action).button());
                 scroll[tab] = Math.max(0, Math.min(scroll[tab], lines() - 1 - shown()));
                 return true;
             }
@@ -400,7 +404,9 @@ public class GreaterTomeScreen extends AbstractContainerScreen<GreaterTomeMenu> 
             text(g, target, x0 + 307 - font.width(target) / 2, y + 3, INK);
             bar(g, y, s.have(), s.target(), true);
         }
-        footer(g, x0, y0, Component.translatable(list.isEmpty() ? "automagia.greater_tome.no_stock" : "automagia.greater_tome.stock_footer"));
+        if (list.isEmpty()) {
+            footer(g, x0, y0, Component.translatable("automagia.greater_tome.no_stock"));
+        }
     }
 
     private void missing(GuiGraphicsExtractor g, GreaterRequisitionTomeBlockEntity t, int x0, int y0) {
@@ -421,7 +427,9 @@ public class GreaterTomeScreen extends AbstractContainerScreen<GreaterTomeMenu> 
             g.item(forItem, x0 + 262, y + 2);
             name(g, lines(forItem.getHoverName().getString(), RIGHT_EDGE - 282, RIGHT_EDGE - 282), x0 + 281, x0 + 281, y);
         }
-        footer(g, x0, y0, Component.translatable(list.isEmpty() ? "automagia.greater_tome.none_missing" : "automagia.greater_tome.missing_footer"));
+        if (list.isEmpty()) {
+            footer(g, x0, y0, Component.translatable("automagia.greater_tome.none_missing"));
+        }
     }
 
     /** One line in the middle of the row, or two filling it. */

@@ -2,6 +2,7 @@ package com.automagy.archive;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -21,14 +22,13 @@ import java.util.function.Function;
  */
 public final class CraftPlanner<K> {
     public static final int DEPTH = 4;
-    /** How many of an item's recipes are tried, those whose ingredients can be had first. */
-    private static final int OPTIONS = 4;
-    /** How many of a slot's fitting items are tried when none of them is at hand in full. */
-    private static final int ALTERNATIVES = 3;
     private static final int BUDGET = 20000;
 
     /** A crafting recipe: nine slots, each a list of items any of which fits (empty for a blank slot). */
-    public record Recipe<K>(List<List<K>> slots, K out, int count) {
+    public record Recipe<K>(List<List<K>> slots, K out, int count, String recipeId) {
+        public Recipe(List<List<K>> slots, K out, int count) {
+            this(slots, out, count, null);
+        }
     }
 
     /** One line to fill: an order (id at least 0) or a stock line (id -1). */
@@ -39,7 +39,7 @@ public final class CraftPlanner<K> {
      * Craft {@code grid} (nine keys, null for blank) this many times. {@code order} is the order it finishes, else -1.
      * {@code product} is set when the craft makes what an order or a stock line asked for, not a part of it.
      */
-    public record Step<K>(List<K> grid, int crafts, int order, K out, int count, boolean product) {
+    public record Step<K>(List<K> grid, int crafts, int order, K out, int count, boolean product, String recipeId) {
     }
 
     /** What is short: how many, and the top item it holds up. */
@@ -168,108 +168,105 @@ public final class CraftPlanner<K> {
         }
         path.add(item);
         for (Recipe<K> opt : options(c, item, depth)) {
-            if (r <= 0) {
+            while (r > 0 && c.budget[0] > 0) {
+                int wanted = 1 + (r - 1) / opt.count();
+                int low = 0, high = wanted;
+                Ctx<K> best = null;
+                while (low < high && c.budget[0] > 0) {
+                    int batch = best == null && high == wanted ? wanted : low + (high - low + 1) / 2;
+                    Ctx<K> trial = craft(c, opt, batch, depth, path, top ? order : -1, top);
+                    if (trial != null) {
+                        low = batch;
+                        best = trial;
+                    } else {
+                        high = batch - 1;
+                    }
+                }
+                if (best == null) {
+                    break;
+                }
+                c.bench = best.bench;
+                c.archive = best.archive;
+                c.fetch = best.fetch;
+                c.steps = best.steps;
+                int made = low * opt.count();
+                if (made > r) {
+                    c.bench.merge(item, made - r, Integer::sum);
+                }
+                r = Math.max(0, r - made);
+            }
+            if (r == 0 || c.budget[0] <= 0) {
                 break;
             }
-            int crafts = (r + opt.count() - 1) / opt.count();
-            int k = maxCrafts(c, opt, crafts, depth, path);
-            if (k <= 0 || !craft(c, opt, k, depth, path, top ? order : -1, top)) {
-                continue;
-            }
-            int made = k * opt.count();
-            if (made > r) {
-                c.bench.merge(item, made - r, Integer::sum);
-            }
-            r = Math.max(0, r - made);
         }
         path.remove(item);
         return r;
     }
 
-    /** The most crafts of {@code opt} (up to {@code crafts}) whose ingredients can all be had. */
-    private int maxCrafts(Ctx<K> c, Recipe<K> opt, int crafts, int depth, Set<K> path) {
-        if (craft(c.copy(), opt, crafts, depth, path, -1, false)) {
-            return crafts;
+    private Ctx<K> craft(Ctx<K> c, Recipe<K> recipe, int batch, int depth, Set<K> path, int order,
+                         boolean product) {
+        if (--c.budget[0] < 0) {
+            return null;
         }
-        int lo = 0, hi = crafts - 1;
-        while (lo < hi && c.budget[0] > 0) {
-            int mid = (lo + hi + 1) / 2;
-            if (craft(c.copy(), opt, mid, depth, path, -1, false)) {
-                lo = mid;
-            } else {
-                hi = mid - 1;
+        List<K> grid = new ArrayList<>(Collections.nCopies(recipe.slots().size(), null));
+        List<Integer> flexible = new ArrayList<>();
+        Map<K, Integer> fixed = new LinkedHashMap<>();
+        for (int i = 0; i < grid.size(); i++) {
+            List<K> choices = recipe.slots().get(i);
+            if (choices.size() == 1) {
+                grid.set(i, choices.getFirst());
+                fixed.merge(choices.getFirst(), batch, Integer::sum);
+            } else if (!choices.isEmpty()) {
+                flexible.add(i);
             }
         }
-        return lo;
+        Ctx<K> trial = c.copy();
+        for (var ingredient : fixed.entrySet()) {
+            if (supply(trial, ingredient.getKey(), ingredient.getValue(), depth + 1, path, false, -1) > 0) {
+                return null;
+            }
+        }
+        flexible.sort(Comparator.comparingInt(i -> recipe.slots().get(i).size()));
+        trial = assign(trial, recipe, batch, depth + 1, path, grid, flexible, 0);
+        if (trial != null) {
+            trial.steps.add(new Step<>(grid, batch, order, recipe.out(), recipe.count(), product, recipe.recipeId()));
+        }
+        return trial;
     }
 
-    private boolean craft(Ctx<K> c, Recipe<K> opt, int k, int depth, Set<K> path, int order, boolean product) {
-        List<K> grid = grid(c, opt, k, depth + 1, path);
-        Map<K, Integer> need = new LinkedHashMap<>();
-        for (K g : grid) {
-            if (g != null) {
-                need.merge(g, k, Integer::sum);
+    /** Reserve ingredients as slots are assigned. A failed branch leaves the preceding choice intact. */
+    private Ctx<K> assign(Ctx<K> c, Recipe<K> recipe, int batch, int depth, Set<K> path, List<K> grid,
+                          List<Integer> flexible, int next) {
+        if (next == flexible.size()) {
+            return c;
+        }
+        int slot = flexible.get(next);
+        List<K> choices = new ArrayList<>(recipe.slots().get(slot));
+        choices.sort(Comparator.comparingInt((K key) -> c.bench.getOrDefault(key, 0) >= batch ? 0
+                : had(c, key) >= batch ? 1 : 2));
+        for (K key : choices) {
+            if (--c.budget[0] < 0) {
+                break;
+            }
+            Ctx<K> trial = c.copy();
+            if (supply(trial, key, batch, depth, path, false, -1) == 0) {
+                grid.set(slot, key);
+                Ctx<K> result = assign(trial, recipe, batch, depth, path, grid, flexible, next + 1);
+                if (result != null) {
+                    return result;
+                }
             }
         }
-        for (var e : need.entrySet()) {
-            if (supply(c, e.getKey(), e.getValue(), depth + 1, path, false, -1) > 0) {
-                return false;
-            }
-        }
-        c.steps.add(new Step<>(grid, k, order, opt.out(), opt.count(), product));
-        return true;
+        return null;
     }
 
-    /** For each slot, the fitting item there is most of; where that is not enough, one that can be made up to it. */
-    private List<K> grid(Ctx<K> c, Recipe<K> opt, int crafts, int depth, Set<K> path) {
-        List<K> grid = new ArrayList<>(9);
-        Map<List<K>, K> picked = new HashMap<>();
-        for (List<K> alts : opt.slots()) {
-            K best = picked.get(alts);
-            if (best == null && !alts.isEmpty()) {
-                best = pick(c, alts, crafts * Collections.frequency(opt.slots(), alts), depth, path);
-                picked.put(alts, best);
-            }
-            grid.add(best);
+    /** Pick representative ingredients for the shortage display. */
+    private List<K> grid(Ctx<K> c, Recipe<K> recipe) {
+        List<K> grid = new ArrayList<>(recipe.slots().size());
+        for (List<K> choices : recipe.slots()) {
+            grid.add(choices.stream().max(Comparator.comparingInt(k -> had(c, k))).orElse(null));
         }
         return grid;
-    }
-
-    private K pick(Ctx<K> c, List<K> alts, int n, int depth, Set<K> path) {
-        if (alts.size() == 1) {
-            return alts.get(0);
-        }
-        K best = alts.get(0);
-        int most = had(c, best);
-        for (K a : alts) {
-            if (had(c, a) > most) {
-                best = a;
-                most = had(c, a);
-            }
-        }
-        if (most >= n) {
-            return best;
-        }
-        K first = null;
-        int tries = 0;
-        for (int pass = 0; pass < 3 && tries < ALTERNATIVES; pass++) {
-            for (K a : alts) {
-                int kind = a.equals(best) ? 0 : had(c, a) > 0 ? 1 : 2;
-                if (kind != pass || path.contains(a) || !possible(c, a, depth)) {
-                    continue;
-                }
-                if (first == null) {
-                    first = a;
-                }
-                if (supply(c.copy(), a, n, depth, path, false, -1) <= 0) {
-                    return a;
-                }
-                if (++tries >= ALTERNATIVES) {
-                    break;
-                }
-            }
-        }
-        return most > 0 || first == null ? best : first;
     }
 
     private static <K> int had(Ctx<K> c, K item) {
@@ -299,26 +296,11 @@ public final class CraftPlanner<K> {
         return opt.slots().stream().allMatch(alts -> alts.isEmpty() || alts.stream().anyMatch(a -> possible(c, a, depth + 1)));
     }
 
-    /** The recipes to try for {@code item}: at most {@value #OPTIONS}, the possible ones before the others. */
+    /** Try currently plausible recipes first, then every remaining recipe within the planning budget. */
     private List<Recipe<K>> options(Ctx<K> c, K item, int depth) {
-        List<Recipe<K>> all = recipes.apply(item);
-        if (all.size() <= OPTIONS) {
-            return all;
-        }
-        List<Recipe<K>> out = new ArrayList<>();
-        List<Recipe<K>> rest = new ArrayList<>();
-        for (Recipe<K> opt : all) {
-            if (possible(c, opt, depth)) {
-                out.add(opt);
-                if (out.size() == OPTIONS) {
-                    return out;
-                }
-            } else if (rest.size() < OPTIONS) {
-                rest.add(opt);
-            }
-        }
-        out.addAll(rest.subList(0, Math.min(rest.size(), OPTIONS - out.size())));
-        return out;
+        List<Recipe<K>> all = new ArrayList<>(recipes.apply(item));
+        all.sort(Comparator.comparingInt(recipe -> possible(c, recipe, depth) ? 0 : 1));
+        return all;
     }
 
     /**
@@ -339,7 +321,7 @@ public final class CraftPlanner<K> {
         if (depth < DEPTH && !path.contains(item)) {
             for (Recipe<K> opt : options(c, item, depth)) {
                 int score = 0;
-                for (K g : grid(c, opt, 1, depth + 1, path)) {
+                for (K g : grid(c, opt)) {
                     if (g != null && !path.contains(g) && (c.bench.getOrDefault(g, 0) + c.archive.getOrDefault(g, 0) > 0
                             || !recipes.apply(g).isEmpty())) {
                         score++;
@@ -358,7 +340,7 @@ public final class CraftPlanner<K> {
         path.add(item);
         int crafts = (r + best.count() - 1) / best.count();
         Map<K, Integer> need = new LinkedHashMap<>();
-        for (K g : grid(c, best, crafts, depth + 1, path)) {
+        for (K g : grid(c, best)) {
             if (g != null) {
                 need.merge(g, crafts, Integer::sum);
             }
@@ -369,7 +351,7 @@ public final class CraftPlanner<K> {
 
     /** Whether any ingredient of {@code opt} is in a pool now. */
     private boolean anyHad(Ctx<K> c, Recipe<K> opt, int depth, Set<K> path) {
-        for (K g : grid(c, opt, 1, depth + 1, path)) {
+        for (K g : grid(c, opt)) {
             if (g != null && !path.contains(g) && c.bench.getOrDefault(g, 0) + c.archive.getOrDefault(g, 0) > 0) {
                 return true;
             }

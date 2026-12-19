@@ -92,7 +92,7 @@ public final class AMClient {
 
         DeviceChestRenderer(BlockEntityRendererProvider.Context context, String name) {
             super(context);
-            sprite = Sheets.CHEST_MAPPER.apply(Automagy.id(name));
+            sprite = Sheets.CHEST_MAPPER.apply(Automagy.id("device/" + name));
         }
 
         @Override

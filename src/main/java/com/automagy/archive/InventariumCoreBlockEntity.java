@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -116,12 +117,31 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
         if (set.contains(pos)) {
             return true;
         }
-        boolean room = kind == Kind.SCRIBE ? set.size() < scribeLimit() : memoryUsed() < memory;
-        if (room) {
-            set.add(pos.immutable());
-            setChanged();
+        if (!room(kind)) {
+            prune();
         }
-        return room;
+        if (!room(kind)) {
+            return false;
+        }
+        set.add(pos.immutable());
+        setChanged();
+        return true;
+    }
+
+    private boolean room(Kind kind) {
+        return kind == Kind.SCRIBE ? nodes.get(kind).size() < scribeLimit() : memoryUsed() < memory;
+    }
+
+    /** Forgets nodes that are gone or linked to another core. One in an unloaded chunk is kept. */
+    private void prune() {
+        for (Kind kind : Kind.values()) {
+            for (BlockPos p : List.copyOf(nodes.get(kind))) {
+                if (level.isLoaded(p) && !(level.getBlockEntity(p) instanceof ArchiveNodeBlockEntity node
+                        && node.kind() == kind && worldPosition.equals(node.corePos))) {
+                    unlink(kind, p);
+                }
+            }
+        }
     }
 
     void unlink(Kind kind, BlockPos pos) {
@@ -235,6 +255,7 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
             return Component.translatable("automagia.inventarium.structure");
         }
         form();
+        prune();
         for (BlockPos p : LOADED.getOrDefault(level, Set.of())) {
             if (!p.equals(worldPosition) && level.isLoaded(p)
                     && level.getBlockEntity(p) instanceof InventariumCoreBlockEntity other && other.preferred) {
@@ -265,6 +286,17 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
         for (BlockPos p : nodes.get(Kind.SCRIBE)) {
             if (level.isLoaded(p) && level.getBlockEntity(p) instanceof UnseenScribeBlockEntity s) {
                 out.add(s);
+            }
+        }
+        return out;
+    }
+
+    /** Where the containers are that this core's other scribes have read. */
+    Set<BlockPos> readByOthers(UnseenScribeBlockEntity scribe) {
+        Set<BlockPos> out = new HashSet<>();
+        for (UnseenScribeBlockEntity s : scribes()) {
+            if (s != scribe && s.core() == this) {
+                out.addAll(s.readPositions());
             }
         }
         return out;
@@ -392,6 +424,11 @@ public class InventariumCoreBlockEntity extends BlockEntity implements TallySour
 
     /** Which tome an item arriving at a dispersing mirror was ordered by, taking up to its earmarked amount. */
     @Nullable Claim claim(ItemResource item, int count) {
+        for (BlockPos p : nodes.get(Kind.TASKMASTER)) {
+            if (level.isLoaded(p) && level.getBlockEntity(p) instanceof GolemTaskmasterBlockEntity master) {
+                master.restoreEarmark(this);
+            }
+        }
         for (var e : earmarks.entrySet()) {
             List<ItemStackCount> list = e.getValue();
             for (int i = 0; i < list.size(); i++) {

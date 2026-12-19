@@ -103,6 +103,9 @@ public final class AMJeiPlugin implements IModPlugin {
 
     @Override
     public void registerGuiHandlers(mezz.jei.api.registration.IGuiHandlerRegistration registration) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.JEI)) {
+            return;
+        }
         registration.addGuiContainerHandler(GreaterTomeScreen.class,
                 new mezz.jei.api.gui.handlers.IGuiContainerHandler<GreaterTomeScreen>() {
                     @Override
@@ -114,12 +117,18 @@ public final class AMJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.JEI)) {
+            return;
+        }
         registration.addRecipeCategories(new JeiKit.ConversionCategory(registration.getJeiHelpers().getGuiHelper(),
                 INFUSION_ENCHANTING, Component.translatable("jei.automagia.infusion_enchanting"), Items.ENCHANTED_BOOK));
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.JEI)) {
+            return;
+        }
         JeiKit.stations(registration, INFUSION_ENCHANTING, TTItems.INFUSION_MATRIX.get());
     }
 
@@ -129,6 +138,9 @@ public final class AMJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.JEI)) {
+            return;
+        }
         registration.addRecipes(INFUSION_ENCHANTING, JeiKit.recipes(AMRegistry.INFUSION_ENCHANTING.get()).stream().<JeiKit.Conversion>map(holder -> {
             InfusionEnchantingRecipe r = holder.value();
             JeiKit.Builder b = JeiKit.Conversion.builder().in(stacks(r.catalyst()));
@@ -162,6 +174,9 @@ public final class AMJeiPlugin implements IModPlugin {
     /** Hides the blocks of Minds whose mod is not installed. */
     @Override
     public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.JEI)) {
+            return;
+        }
         List<ItemStack> absent = new java.util.ArrayList<>();
         AMRegistry.MINDS.forEach((mind, block) -> {
             if (!present(mind)) {

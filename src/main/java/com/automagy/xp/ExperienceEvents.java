@@ -19,6 +19,9 @@ public final class ExperienceEvents {
 
     /** A thrown item of the {@code automagia:amnesiac_drain} map landing on the stone gives its points to it. */
     public static void onImpact(ProjectileImpactEvent event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.EXPERIENCE)) {
+            return;
+        }
         if (!(event.getProjectile() instanceof ThrowableItemProjectile thrown) || !(thrown.level() instanceof ServerLevel level)
                 || !(event.getRayTraceResult() instanceof BlockHitResult hit)) {
             return;
@@ -34,6 +37,9 @@ public final class ExperienceEvents {
 
     /** Sneaking with an empty hand on a brain jar that stands on the stone pours all its experience out. */
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.EXPERIENCE)) {
+            return;
+        }
         BlockPos pos = event.getPos();
         if (event.getHand() != InteractionHand.MAIN_HAND || !event.getEntity().isShiftKeyDown()
                 || !event.getEntity().getMainHandItem().isEmpty()
@@ -51,6 +57,9 @@ public final class ExperienceEvents {
 
     /** Golem feed (a concentrate phial) used on a Thaumaturge golem goes into the golem, not the golem's own menu. */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.EXPERIENCE)) {
+            return;
+        }
         if (ConcentratePhialItem.feedGolem(event.getEntity(), event.getHand(), event.getTarget())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);

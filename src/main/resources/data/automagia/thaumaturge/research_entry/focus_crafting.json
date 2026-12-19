@@ -28,9 +28,7 @@
     },
     {
       "text": "research.automagia.focus_crafting.stage_1",
-      "recipes": [
-        "automagia:arcane/crafting_focus"
-      ]
+      "recipes": []
     }
   ],
   "note_aspects": [

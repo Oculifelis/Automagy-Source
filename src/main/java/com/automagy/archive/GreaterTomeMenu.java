@@ -33,9 +33,11 @@ public class GreaterTomeMenu extends AbstractContainerMenu {
     public static final int LEFT_Y = 20;
     public static final int ORDER = 1, STOCK = 2, SELECT_CARRIED = 3;
     public static final int MINUS = 4, PLUS = 5, MINUS_STACK = 6, PLUS_STACK = 7, MINUS_TEN = 8, PLUS_TEN = 9;
-    public static final int STOCK_STEP = 1000, CANCEL_ORDER = 20000, CANCEL_STOCK = 30000, SELECT = 100000;
+    public static final int SELECT = 100000;
 
+    private static final int MAX_CUSTOM = 64;
     private final List<ArchiveMenu.Entry> all;
+    private final int baseSize;
     private final BlockPos pos;
     private final @Nullable GreaterRequisitionTomeBlockEntity tome;
     private int selected = -1;
@@ -50,6 +52,7 @@ public class GreaterTomeMenu extends AbstractContainerMenu {
         super(AMRegistry.GREATER_TOME_MENU.get(), id);
         this.pos = pos;
         this.all = new ArrayList<>(all);
+        this.baseSize = this.all.size();
         this.tome = tome;
         addSlot(new TomeSlots.Input(tomeSlots, RequisitionTomeBlockEntity.INPUT, 8, LEFT_Y + 108));
         for (int i = 1; i < 3; i++) {
@@ -114,7 +117,12 @@ public class GreaterTomeMenu extends AbstractContainerMenu {
                     }
                 }
                 if (selected < 0) {
-                    all.add(new ArchiveMenu.Entry(carried.copyWithCount(1), 0));
+                    ArchiveMenu.Entry entry = new ArchiveMenu.Entry(carried.copyWithCount(1), 0);
+                    if (all.size() >= baseSize + MAX_CUSTOM) {
+                        all.set(all.size() - 1, entry);
+                    } else {
+                        all.add(entry);
+                    }
                     selected = all.size() - 1;
                 }
                 return true;
@@ -145,29 +153,10 @@ public class GreaterTomeMenu extends AbstractContainerMenu {
             selected = id - SELECT;
             return true;
         }
-        if (id >= STOCK_STEP && id < CANCEL_ORDER) {
-            int i = (id - STOCK_STEP) / 4;
-            int code = (id - STOCK_STEP) % 4;
-            if (tome != null && i < tome.stock().size()) {
-                int size = tome.stock().get(i).item().getMaxStackSize();
-                tome.stockTarget(i, switch (code) {
-                    case 0 -> -1;
-                    case 1 -> 1;
-                    case 2 -> -size;
-                    default -> size;
-                });
-            }
-            return true;
-        }
-        if (id >= CANCEL_ORDER && id < CANCEL_STOCK) {
+        TomeLineAction action = TomeLineAction.decode(id);
+        if (action != null) {
             if (tome != null) {
-                tome.removeOrder(id - CANCEL_ORDER);
-            }
-            return true;
-        }
-        if (id >= CANCEL_STOCK && id < SELECT) {
-            if (tome != null) {
-                tome.removeStock(id - CANCEL_STOCK);
+                tome.apply(action);
             }
             return true;
         }

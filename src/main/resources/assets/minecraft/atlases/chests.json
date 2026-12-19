@@ -1,0 +1,19 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "automagia:entity/chest/greedy",
+      "sprite": "automagia:entity/chest/device/greedy"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "automagia:entity/chest/eager",
+      "sprite": "automagia:entity/chest/device/eager"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "automagia:entity/chest/tenacious",
+      "sprite": "automagia:entity/chest/device/tenacious"
+    }
+  ]
+}

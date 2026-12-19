@@ -133,6 +133,9 @@ public class HungryHandMirrorItem extends Item {
 
     /** After a pickup, every linked hungry hand mirror the player carries sends its share of what came in. */
     public static void onPickup(ItemEntityPickupEvent.Post event) {
+        if (!com.automagy.AMConfig.on(com.automagy.AMConfig.HUNGRY_HAND_MIRROR)) {
+            return;
+        }
         if (!(event.getPlayer() instanceof ServerPlayer player)) {
             return;
         }
@@ -166,7 +169,15 @@ public class HungryHandMirrorItem extends Item {
         }
     }
 
-    private static final java.util.Map<java.util.UUID, Long> LAST_WARNED = new java.util.WeakHashMap<>();
+    private static final java.util.Map<java.util.UUID, Long> LAST_WARNED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void clearWarnings() {
+        LAST_WARNED.clear();
+    }
+
+    public static void forgetPlayer(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_WARNED.remove(event.getEntity().getUUID());
+    }
 
     /** Research check for a real use. The "not understood" line shows at most once every two seconds. */
     private static boolean understood(Player player) {

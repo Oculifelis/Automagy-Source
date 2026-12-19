@@ -47,11 +47,15 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
                 Codec.INT.fieldOf("made").forGetter(CraftOrder::made)).apply(i, CraftOrder::new));
     }
 
-    public record Stock(ItemResource item, int target, int have) {
+    public record Stock(ItemResource item, int target, int have, int id) {
+        Stock(ItemResource item, int target, int have) {
+            this(item, target, have, -1);
+        }
         static final Codec<Stock> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ItemResource.CODEC.fieldOf("item").forGetter(Stock::item),
                 Codec.INT.fieldOf("target").forGetter(Stock::target),
-                Codec.INT.optionalFieldOf("have", 0).forGetter(Stock::have)).apply(i, Stock::new));
+                Codec.INT.optionalFieldOf("have", 0).forGetter(Stock::have),
+                Codec.INT.optionalFieldOf("id", -1).forGetter(Stock::id)).apply(i, Stock::new));
     }
 
     /** Short {@code count} of {@code item}, holding up {@code forItem}; {@code order} is the order it holds up, or -1. */
@@ -119,6 +123,9 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
     // ---- what the screen asks for
 
     Component addOrder(ItemResource item, int count) {
+        if (!plain(item)) {
+            return Component.translatable("automagia.greater_tome.custom_item");
+        }
         if (core() == null) {
             return Component.translatable("automagia.tome.unlinked");
         }
@@ -131,7 +138,7 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
         if (!TomeOrderCost.of(getBlockState()).pay(level, worldPosition)) {
             return Component.translatable("automagia.tome.vis_low");
         }
-        orders.add(new CraftOrder(nextId++, item, Math.max(1, Math.min(MAX_AMOUNT, count)), 0));
+        orders.add(new CraftOrder(nextLineId(), item, Math.max(1, Math.min(MAX_AMOUNT, count)), 0));
         sync();
         return Component.translatable("automagia.greater_tome.ordered");
     }
@@ -141,37 +148,72 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
         for (int i = 0; i < stock.size(); i++) {
             if (stock.get(i).item().equals(item)) {
                 stock.remove(i);
+                invalidateJobs();
                 sync();
                 return Component.translatable("automagia.greater_tome.unlocked");
             }
         }
+        if (!plain(item)) {
+            return Component.translatable("automagia.greater_tome.custom_item");
+        }
         if (stock.size() >= MAX_LINES) {
             return Component.translatable("automagia.greater_tome.full");
         }
-        stock.add(new Stock(item, Math.max(1, Math.min(MAX_AMOUNT, target)), 0));
+        stock.add(new Stock(item, Math.max(1, Math.min(MAX_AMOUNT, target)), 0, nextLineId()));
         sync();
         return Component.translatable("automagia.greater_tome.locked");
     }
 
-    void stockTarget(int index, int delta) {
-        if (index >= 0 && index < stock.size()) {
-            Stock s = stock.get(index);
-            stock.set(index, new Stock(s.item(), Math.max(1, Math.min(MAX_AMOUNT, s.target() + delta)), s.have()));
-            sync();
-        }
+    private int nextLineId() {
+        int id;
+        do {
+            id = nextId++ & TomeLineAction.MAX_LINE_ID;
+        } while (hasOrder(id) || stockIndex(id) >= 0);
+        return id;
     }
 
-    void removeOrder(int index) {
-        if (index >= 0 && index < orders.size()) {
-            orders.remove(index);
-            sync();
+    private int stockIndex(int id) {
+        for (int i = 0; i < stock.size(); i++) {
+            if (stock.get(i).id() == id) {
+                return i;
+            }
         }
+        return -1;
     }
 
-    void removeStock(int index) {
-        if (index >= 0 && index < stock.size()) {
+    public boolean hasOrder(int id) {
+        return orders.stream().anyMatch(order -> order.id() == id);
+    }
+
+    void apply(TomeLineAction action) {
+        int id = action.lineId();
+        if (action.kind() == TomeLineAction.CANCEL_ORDER) {
+            if (orders.removeIf(order -> order.id() == id)) {
+                invalidateJobs();
+                sync();
+            }
+            return;
+        }
+        int index = stockIndex(id);
+        if (index < 0) {
+            return;
+        }
+        Stock line = stock.get(index);
+        if (action.kind() == TomeLineAction.CANCEL_STOCK) {
             stock.remove(index);
-            sync();
+        } else {
+            int step = action.stockDelta(line.item().getMaxStackSize());
+            int target = Math.clamp(line.target() + step, 1, MAX_AMOUNT);
+            stock.set(index, new Stock(line.item(), target, line.have(), id));
+        }
+        invalidateJobs();
+        sync();
+    }
+
+    private void invalidateJobs() {
+        GolemWorkbenchBlockEntity linkedBench = bench();
+        if (linkedBench != null) {
+            linkedBench.setTomeJobs(worldPosition, List.of());
         }
     }
 
@@ -220,19 +262,26 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
         Map<Item, Integer> pool = new HashMap<>(held);
         onOrder().forEach((res, n) -> pool.merge(res.getItem(), n, Integer::sum));
         List<CraftPlanner.Want<Item>> wants = new ArrayList<>();
+        Map<Integer, Need> wait = new LinkedHashMap<>();
+        List<Need> miss = new ArrayList<>();
         for (CraftOrder o : orders) {
-            wants.add(new CraftPlanner.Want<>(o.id(), o.item().getItem(), o.wanted() - o.made()));
+            int remaining = o.wanted() - o.made();
+            if (plain(o.item())) {
+                wants.add(new CraftPlanner.Want<>(o.id(), o.item().getItem(), remaining));
+            } else {
+                Need unsupported = new Need(o.item(), remaining, o.item(), o.id());
+                wait.put(o.id(), unsupported);
+                miss.add(unsupported);
+            }
         }
         // until every scribe has read, what is in stock is not known
         List<Stock> shown = core.counted() ? stockLines(stock, stocked, held, wants) : stock;
         CraftPlanner.Plan<Item> plan = new CraftPlanner<>(CraftRecipes.of(level)).plan(wants, pool, archive);
         bench.setTomeJobs(worldPosition, jobs(plan), plan.keep());
         fetch(core, plan.fetch());
-        List<Need> miss = new ArrayList<>();
         for (CraftPlanner.Short<Item> s : plan.missing()) {
             miss.add(new Need(res(s.item()), s.count(), res(s.forItem()), -1));
         }
-        Map<Integer, Need> wait = new LinkedHashMap<>();
         plan.waiting().forEach((id, s) -> wait.put(id, new Need(res(s.item()), s.count(), res(s.forItem()), id)));
         show(miss, wait, shown);
     }
@@ -242,9 +291,13 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
                                   List<CraftPlanner.Want<Item>> wants) {
         List<Stock> shown = new ArrayList<>();
         for (Stock s : lines) {
+            if (!plain(s.item())) {
+                shown.add(new Stock(s.item(), s.target(), 0, s.id()));
+                continue;
+            }
             Item item = s.item().getItem();
             int have = archive.getOrDefault(item, 0) + held.getOrDefault(item, 0);
-            shown.add(new Stock(s.item(), s.target(), have));
+            shown.add(new Stock(s.item(), s.target(), have, s.id()));
             if (have < s.target()) {
                 wants.add(new CraftPlanner.Want<>(-1, item, s.target() - have));
             }
@@ -267,7 +320,7 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
             for (Item g : s.grid()) {
                 grid.add(g == null ? ItemStack.EMPTY : new ItemStack(g));
             }
-            jobs.add(new GolemWorkbenchBlockEntity.TomeJob(grid, s.crafts(), s.order(), s.count(), s.product()));
+            jobs.add(new GolemWorkbenchBlockEntity.TomeJob(grid, s.crafts(), s.order(), s.count(), s.product(), s.out(), s.recipeId()));
         }
         return jobs;
     }
@@ -292,7 +345,7 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
             int left = e.getValue();
             while (left > 0) {
                 int chunk = Math.min(left, res.getMaxStackSize());
-                masters.get(n++ % masters.size()).enqueue(worldPosition, res, chunk, benchPos);
+                masters.get(n++ % masters.size()).enqueue(this, res, chunk, benchPos);
                 left -= chunk;
             }
             onOrder().merge(res, e.getValue(), Integer::sum);
@@ -341,6 +394,12 @@ public class GreaterRequisitionTomeBlockEntity extends RequisitionTomeBlockEntit
         in.read("waiting", Need.CODEC.listOf()).ifPresent(l -> l.forEach(n -> wait.put(n.order(), n)));
         waiting = wait;
         nextId = in.getIntOr("next_id", 0);
+        for (int i = 0; i < stock.size(); i++) {
+            Stock line = stock.get(i);
+            if (line.id() < 0) {
+                stock.set(i, new Stock(line.item(), line.target(), line.have(), nextLineId()));
+            }
+        }
         benchPos = in.read("bench", BlockPos.CODEC).orElse(null);
     }
 

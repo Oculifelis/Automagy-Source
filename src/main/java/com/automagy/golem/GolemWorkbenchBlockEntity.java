@@ -256,7 +256,7 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements GolemLinks
         Holder<IAspect> fabrico = level.registryAccess().lookupOrThrow(IAspect.REGISTRY_KEY).getOrThrow(TTAspects.FABRICO);
         for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-FABRICO_RANGE, -FABRICO_RANGE, -FABRICO_RANGE),
                 worldPosition.offset(FABRICO_RANGE, FABRICO_RANGE, FABRICO_RANGE))) {
-            if (p.equals(worldPosition)) {
+            if (p.equals(worldPosition) || !level.isLoaded(p)) {
                 continue;
             }
             IAspectContainer c = level.getCapability(AspectCapabilities.CONTAINER, p, null);
@@ -304,13 +304,17 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements GolemLinks
         final int order;
         final int count;
         final boolean product;
+        final Item expected;
+        final @Nullable String recipeId;
 
-        public TomeJob(List<ItemStack> grid, int crafts, int order, int count, boolean product) {
+        public TomeJob(List<ItemStack> grid, int crafts, int order, int count, boolean product, Item expected, @Nullable String recipeId) {
             this.grid = grid;
             this.crafts = crafts;
             this.order = order;
             this.count = count;
             this.product = product;
+            this.expected = expected;
+            this.recipeId = recipeId;
         }
 
         public int crafts() {
@@ -370,12 +374,13 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements GolemLinks
     /** Crafts one tome job whose ingredients are here, in the order the tome planned them. Jobs of unloaded tomes wait. */
     public boolean tomeCraft(ServerLevel level, boolean commit) {
         for (var e : tomeJobs.entrySet()) {
-            if (!level.isLoaded(e.getKey()) || !(level.getBlockEntity(e.getKey()) instanceof GreaterRequisitionTomeBlockEntity tome)) {
+            if (!level.isLoaded(e.getKey()) || !(level.getBlockEntity(e.getKey()) instanceof GreaterRequisitionTomeBlockEntity tome)
+                    || !worldPosition.equals(tome.benchPos())) {
                 continue;
             }
             Map<Item, Integer> keep = tomeKeep.getOrDefault(e.getKey(), Map.of());
             for (TomeJob j : e.getValue()) {
-                if (j.crafts > 0 && tryCraft(level, j.grid, commit, new Work(j, tome, keep))) {
+                if (j.crafts > 0 && (j.order < 0 || tome.hasOrder(j.order)) && tryCraft(level, j.grid, commit, new Work(j, tome, keep))) {
                     if (commit) {
                         j.crafts--;
                         tome.crafted(j.order, j.count);
@@ -472,12 +477,29 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements GolemLinks
     /** {@code work}: a tome's job, made whatever the storage already holds of the product; null for a pattern. */
     private boolean tryCraft(ServerLevel level, List<ItemStack> grid, boolean commit, @Nullable Work work) {
         CraftingInput input = CraftingInput.of(3, 3, grid.stream().map(s -> s.copyWithCount(1)).toList());
-        RecipeHolder<CraftingRecipe> recipe = level.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, level).orElse(null);
+        var recipes = level.recipeAccess();
+        CraftingRecipe recipe;
+        if (work != null && work.job().recipeId != null) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,
+                    net.minecraft.resources.Identifier.parse(work.job().recipeId));
+            var holder = recipes.byKey(key).orElse(null);
+            if (holder == null || !(holder.value() instanceof CraftingRecipe crafting) || !crafting.matches(input, level)) {
+                return false;
+            }
+            recipe = crafting;
+        } else {
+            recipe = recipes.getRecipeFor(RecipeType.CRAFTING, input, level).map(RecipeHolder::value).orElse(null);
+        }
         if (recipe == null) {
             return false;
         }
-        ItemStack result = recipe.value().assemble(input);
-        if (result.isEmpty() || work == null && held(result) >= result.getCount()) {
+        ItemStack result = recipe.assemble(input);
+        if (result.isEmpty()) {
+            return false;
+        }
+        if (work == null ? held(result) >= result.getCount()
+                : result.getCount() != work.job().count
+                    || !ItemStack.isSameItemSameComponents(result, new ItemStack(work.job().expected))) {
             return false;
         }
         int first = count(WorkbenchUpgrade.Effect.PLACEHOLDER) > 0 ? 1 : 0;
@@ -493,7 +515,7 @@ public class GolemWorkbenchBlockEntity extends BlockEntity implements GolemLinks
                 return false;
             }
         }
-        NonNullList<ItemStack> rest = recipe.value().getRemainingItems(input);
+        NonNullList<ItemStack> rest = recipe.getRemainingItems(input);
         int going = work == null ? 0 : going(work, result);
         if (going > 0 && !commit && copy(trial).addItem(result.copy()).isEmpty()) {
             return true;
