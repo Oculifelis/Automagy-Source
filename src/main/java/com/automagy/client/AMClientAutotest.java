@@ -2,6 +2,7 @@ package com.automagy.client;
 
 import com.mojang.logging.LogUtils;
 import java.io.File;
+import java.nio.file.Files;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -23,7 +24,7 @@ import org.slf4j.Logger;
 /**
  * Development-only automated client check, inert unless the JVM runs with -Dautomagia.autotest (only the Gradle dev run
  * passes it with -Pautotest, see build.gradle and tools/run_client_test.sh). It makes a fresh creative superflat world
- * "amtest", sets amber blocks before a striped wall and both hourglasses beside them, turns the glasses with
+ * "amtest" (a world of that name it did not make is left alone), sets amber blocks before a striped wall and both hourglasses beside them, turns the glasses with
  * redstone and screenshots the turn (every tick) and the sand draining over 15 s; device chests are shot close at the
  * lid seam with the old chest textures (resource pack amtest_before) and again without them; opens a filled golem's
  * workbench for one screen shot; then {@link AMGuiTest} tries the other screens and blocks; logs "AMTEST"
@@ -34,6 +35,9 @@ public final class AMClientAutotest {
     private static final String MODE = System.getProperty("automagia.autotest");
     private static final Logger LOG = LogUtils.getLogger();
     private static final String WORLD = "amtest";
+    /** Marks a world this check made, so only those are ever deleted. */
+    private static final String MARKER = "automagia_autotest.txt";
+    private static String world = WORLD;
     private static final long TIMEOUT_NANOS = 14L * 60L * 1_000_000_000L;
 
     private static boolean titleSeen;
@@ -122,9 +126,9 @@ public final class AMClientAutotest {
                 mc.options.renderDistance().set(4);
                 mc.options.simulationDistance().set(4);
                 deleteOldWorld(mc);
-                LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
-                LOG.info("AMTEST creating world {}", WORLD);
-                mc.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(20261101L, false, false), ra -> ra.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), title);
+                LevelSettings settings = new LevelSettings(world, GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true, new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
+                LOG.info("AMTEST creating world {}", world);
+                mc.createWorldOpenFlows().createFreshLevel(world, settings, new WorldOptions(20261101L, false, false), ra -> ra.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), title);
             }
             return;
         }
@@ -134,6 +138,7 @@ public final class AMClientAutotest {
         worldTicks++;
         if (worldTicks == 1) {
             LOG.info("AMTEST joined");
+            mark(mc);
         } else if (worldTicks == 30) {
             build(mc);
             chests(mc);
@@ -255,16 +260,28 @@ public final class AMClientAutotest {
         }
     }
 
+    private static void mark(Minecraft mc) {
+        try {
+            Files.writeString(mc.getLevelSource().getLevelPath(world).resolve(MARKER), "Made by the client check. Deleted on its next run.");
+        } catch (java.io.IOException e) {
+            LOG.warn("AMTEST could not mark world {}", world, e);
+        }
+    }
+
     private static void deleteOldWorld(Minecraft mc) {
         LevelStorageSource source = mc.getLevelSource();
-        if (!source.levelExists(WORLD)) {
+        for (int n = 2; source.levelExists(world) && !Files.exists(source.getLevelPath(world).resolve(MARKER)); n++) {
+            LOG.info("AMTEST leaving world {} alone, it was not made by this check", world);
+            world = WORLD + "_" + n;
+        }
+        if (!source.levelExists(world)) {
             return;
         }
-        try (LevelStorageSource.LevelStorageAccess access = source.createAccess(WORLD)) {
+        try (LevelStorageSource.LevelStorageAccess access = source.createAccess(world)) {
             access.deleteLevel();
-            LOG.info("AMTEST deleted old world {}", WORLD);
+            LOG.info("AMTEST deleted old world {}", world);
         } catch (Exception e) {
-            LOG.warn("AMTEST could not delete old world {}", WORLD, e);
+            LOG.warn("AMTEST could not delete old world {}", world, e);
         }
     }
 

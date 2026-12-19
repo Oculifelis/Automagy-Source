@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.function.ObjIntConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
+import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
@@ -50,6 +52,9 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
             sendInput();
         }
     };
+    private UUID deliveryId = UUID.randomUUID();
+    private boolean reconcileLegacyOrders;
+    private boolean legacyDeliveryId;
     private final Map<ItemResource, Integer> onOrder = new HashMap<>();
 
     public RequisitionTomeBlockEntity(BlockPos pos, BlockState state) {
@@ -73,8 +78,48 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
         return slots.getItem(OUTPUT_EYE).get(AMRegistry.LINK.get());
     }
 
+    UUID deliveryId() {
+        return deliveryId;
+    }
+
+    boolean matchesDelivery(java.util.Optional<UUID> id) {
+        return id.map(deliveryId::equals).orElse(legacyDeliveryId);
+    }
+
     Map<ItemResource, Integer> onOrder() {
+        if (level instanceof ServerLevel server) {
+            for (var receipt : TomeSettlements.of(server).take(worldPosition)) {
+                if (matchesDelivery(receipt.tome())) {
+                    settled(receipt.item(), receipt.count());
+                }
+            }
+            reconcileLegacyOrders();
+        }
         return onOrder;
+    }
+
+    /** Old saves may already have lost receipts. Repair the tally once the entire linked queue is readable. */
+    private void reconcileLegacyOrders() {
+        if (!reconcileLegacyOrders) {
+            return;
+        }
+        InventariumCoreBlockEntity core = core();
+        if (core == null) {
+            return;
+        }
+        Map<ItemResource, Integer> queued = new HashMap<>();
+        for (BlockPos pos : core.nodes(InventariumCoreBlockEntity.Kind.TASKMASTER)) {
+            if (!level.isLoaded(pos)) {
+                return;
+            }
+            if (level.getBlockEntity(pos) instanceof GolemTaskmasterBlockEntity master) {
+                master.countQueuedFor(this, queued);
+            }
+        }
+        onOrder.replaceAll((item, count) -> Math.min(count, queued.getOrDefault(item, 0)));
+        onOrder.values().removeIf(count -> count <= 0);
+        reconcileLegacyOrders = false;
+        setChanged();
     }
 
     /** Puts the input slot's items through the input mirror: out of the partner of the mirror its eye watches. */
@@ -120,7 +165,7 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
             while (left > 0) {
                 int chunk = Math.min(left, e.getKey().getMaxStackSize());
                 GolemTaskmasterBlockEntity master = masters.get(n++ % masters.size());
-                master.enqueue(worldPosition, e.getKey(), chunk);
+                master.enqueue(this, e.getKey(), chunk, null);
                 left -= chunk;
             }
             onOrder.merge(e.getKey(), e.getValue(), Integer::sum);
@@ -137,12 +182,15 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
 
     @Override
     public void tally(ObjIntConsumer<ItemResource> out) {
-        onOrder.forEach(out::accept);
+        onOrder().forEach(out::accept);
     }
 
     @Override
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         super.preRemoveSideEffects(pos, state);
+        if (level instanceof ServerLevel server) {
+            TomeSettlements.of(server).take(pos);
+        }
         if (level != null) {
             Containers.dropContents(level, pos, slots);
         }
@@ -158,6 +206,10 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
                 slots.setItem(i, list.get(i));
             }
         });
+        var savedId = in.read("delivery_id", UUIDUtil.CODEC);
+        deliveryId = savedId.orElse(deliveryId);
+        legacyDeliveryId = savedId.isEmpty() || in.getBooleanOr("legacy_delivery_id", false);
+        reconcileLegacyOrders = savedId.isEmpty() || in.getBooleanOr("reconcile_legacy_orders", false);
         onOrder.clear();
         in.read("on_order", ORDERS).ifPresent(list -> list.forEach(e -> onOrder.put(e.item(), e.count())));
     }
@@ -171,6 +223,9 @@ public class RequisitionTomeBlockEntity extends ArchiveNodeBlockEntity implement
             list.add(slots.getItem(i));
         }
         out.store("slots", ItemStack.OPTIONAL_CODEC.listOf(), list);
+        out.store("delivery_id", UUIDUtil.CODEC, deliveryId);
+        out.putBoolean("reconcile_legacy_orders", reconcileLegacyOrders);
+        out.putBoolean("legacy_delivery_id", legacyDeliveryId);
         out.store("on_order", ORDERS, onOrder.entrySet().stream()
                 .map(e -> new InventariumCoreBlockEntity.ItemStackCount(e.getKey(), e.getValue())).toList());
     }

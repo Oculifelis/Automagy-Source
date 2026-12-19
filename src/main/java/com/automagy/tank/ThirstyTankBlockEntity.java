@@ -151,6 +151,9 @@ public class ThirstyTankBlockEntity extends BlockEntity implements com.automagy.
         Fluid held = fluid().isEmpty() ? null : fluid().getFluid();
         for (Direction dir : Direction.values()) {
             BlockPos next = pos.relative(dir);
+            if (!level.isLoaded(next)) {
+                continue;
+            }
             FluidState first = level.getFluidState(next);
             if (first.isEmpty() || (held != null && !first.getType().isSame(held))) {
                 continue;
@@ -183,7 +186,7 @@ public class ThirstyTankBlockEntity extends BlockEntity implements com.automagy.
         Set<BlockPos> seen = new HashSet<>();
         open.add(start);
         seen.add(start);
-        while (!open.isEmpty() && seen.size() <= REACH) {
+        for (int scanned = 0; scanned < REACH && !open.isEmpty(); scanned++) {
             BlockPos at = open.poll();
             FluidState state = level.getFluidState(at);
             if (state.isSource()) {
@@ -191,7 +194,7 @@ public class ThirstyTankBlockEntity extends BlockEntity implements com.automagy.
             }
             for (Direction dir : Direction.values()) {
                 BlockPos next = at.relative(dir);
-                if (!next.equals(worldPosition) && level.isLoaded(next) && seen.add(next) && level.getFluidState(next).getType().isSame(kind)) {
+                if (!next.equals(worldPosition) && level.isLoaded(next) && level.getFluidState(next).getType().isSame(kind) && seen.add(next)) {
                     open.add(next);
                 }
             }

@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
@@ -51,6 +52,11 @@ final class FixChecksTest {
             cutCorner(level);
         } catch (Exception ex) {
             Automagy.LOG.error("SELFTEST FAIL paste round a cut redcrystal side crashed", ex);
+        }
+        try {
+            lampLine(level);
+        } catch (Exception ex) {
+            Automagy.LOG.error("SELFTEST FAIL redcrystal line into a lamp crashed", ex);
         }
         try {
             auditRegressionChecks(level);
@@ -181,6 +187,10 @@ final class FixChecksTest {
 
     /** Paste on the side of a crystal's block takes its signal over a joined side and none over a cut one. */
     private static void cutCorner(ServerLevel level) throws ReflectiveOperationException {
+        if (!AMConfig.on(AMConfig.SLIMY_CIRCUITS)) {
+            report("paste round a cut redcrystal side: skipped, the slimyCircuits switch is off", true);
+            return;
+        }
         if (!SlimyJoin.loaded() || !SlimyJoin.cutSidesRegistered()) {
             report("paste round a cut redcrystal side takes no strong power (Slimy Circuits "
                     + (SlimyJoin.loaded() ? "has no cut-side check" : "not loaded") + ")", false);
@@ -210,6 +220,108 @@ final class FixChecksTest {
         level.setBlock(side, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(crystal, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(base, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    /** Places a redstone lamp the way a player does: lit when it already has a signal. */
+    private static void lamp(ServerLevel level, BlockPos pos) {
+        level.setBlock(pos, Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, level.hasNeighborSignal(pos)),
+                Block.UPDATE_ALL);
+    }
+
+    private static boolean lit(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        return s.is(Blocks.REDSTONE_LAMP) && s.getValue(RedstoneLampBlock.LIT);
+    }
+
+    /**
+     * A redstone block feeding a line of floor redcrystal with a redstone lamp past the last crystal, placed in each order
+     * a player might place them; then a line carried on to the lamp by a dot of Slimy Circuits paste.
+     */
+    private static void lampLine(ServerLevel level) throws ReflectiveOperationException {
+        BlockPos start = new BlockPos(0, 250, 40);
+        level.getChunk(start);
+        BlockState c = AMRegistry.REDCRYSTAL.get().defaultBlockState().setValue(AttachedBlock.FACING, Direction.UP);
+        String[] orders = {"block, lamp, crystals out", "crystals in, block, lamp", "lamp, crystals in, block", "block, crystals out, lamp"};
+        for (int o = 0; o < orders.length; o++) {
+            BlockPos a = start.south(o * 2);
+            BlockPos source = a.west();
+            BlockPos end = a.east(3);
+            for (int x = -1; x <= 3; x++) {
+                level.setBlock(a.below().east(x), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            switch (o) {
+                case 0 -> {
+                    level.setBlock(source, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+                    lamp(level, end);
+                    for (int x = 0; x < 3; x++) {
+                        level.setBlock(a.east(x), c, Block.UPDATE_ALL);
+                    }
+                }
+                case 1 -> {
+                    for (int x = 2; x >= 0; x--) {
+                        level.setBlock(a.east(x), c, Block.UPDATE_ALL);
+                    }
+                    level.setBlock(source, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+                    lamp(level, end);
+                }
+                case 2 -> {
+                    lamp(level, end);
+                    for (int x = 2; x >= 0; x--) {
+                        level.setBlock(a.east(x), c, Block.UPDATE_ALL);
+                    }
+                    level.setBlock(source, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+                }
+                default -> {
+                    level.setBlock(source, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+                    for (int x = 0; x < 3; x++) {
+                        level.setBlock(a.east(x), c, Block.UPDATE_ALL);
+                    }
+                    lamp(level, end);
+                }
+            }
+            boolean on = lit(level, end);
+            String powered = power(level, a) + " " + power(level, a.east()) + " " + power(level, a.east(2));
+            int signal = level.getBestNeighborSignal(end);
+            level.setBlock(source, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            boolean off = power(level, a) == 0 && power(level, a.east()) == 0 && power(level, a.east(2)) == 0
+                    && level.getBestNeighborSignal(end) == 0;
+            report("redcrystal line lights a lamp at its end and lets go (" + orders[o] + "; crystals " + powered + ", lamp signal "
+                    + signal + ", lit " + on + ", off after " + off + ")", on && off && signal == 13);
+            for (int x = -1; x <= 3; x++) {
+                level.setBlock(a.east(x), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(a.below().east(x), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
+        if (!SlimyJoin.loaded()) {
+            report("redcrystal line joined by paste lights a lamp (Slimy Circuits not loaded)", false);
+            return;
+        }
+        for (int o = 0; o < 2; o++) {
+            BlockPos a = start.south(10 + o * 2);
+            BlockPos source = a.west();
+            BlockPos end = a.east(3);
+            for (int x = -1; x <= 3; x++) {
+                level.setBlock(a.below().east(x), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            }
+            if (o == 1) {
+                lamp(level, end);
+            }
+            level.setBlock(source, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(a, c, Block.UPDATE_ALL);
+            level.setBlock(a.east(), c, Block.UPDATE_ALL);
+            paste(level, a.east(2), Direction.DOWN);
+            if (o == 0) {
+                lamp(level, end);
+            }
+            boolean on = lit(level, end);
+            report("redcrystal line joined by paste lights a lamp (lamp placed " + (o == 0 ? "last" : "first") + "; crystals "
+                    + power(level, a) + " " + power(level, a.east()) + ", paste " + pastePower(level, a.east(2), Direction.DOWN)
+                    + ", lamp signal " + level.getBestNeighborSignal(end) + ", lit " + on + ")", on);
+            for (int x = -1; x <= 3; x++) {
+                level.setBlock(a.east(x), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(a.below().east(x), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        }
     }
 
     /** Regression checks for sensor brain filter drops, infusion enchanting pedestals, hourglass wrap, handlers, and loot. */
@@ -272,8 +384,8 @@ final class FixChecksTest {
 
         // 6. GreaterTomeMenu button ranges do not collide at >1000 items
         report("greater tome button id ranges separated past 1000 items",
-                com.automagy.archive.GreaterTomeMenu.SELECT > com.automagy.archive.GreaterTomeMenu.CANCEL_STOCK
-                        && com.automagy.archive.GreaterTomeMenu.CANCEL_ORDER - com.automagy.archive.GreaterTomeMenu.STOCK_STEP >= 4000);
+                com.automagy.archive.GreaterTomeMenu.SELECT > 0
+                        && new com.automagy.archive.TomeLineAction(4000, 4).button() < 0);
     }
 
     private static void report(String name, boolean ok) {

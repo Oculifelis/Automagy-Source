@@ -38,7 +38,9 @@ public final class PearlDispenseTest {
         for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, area.inflate(30))) existing.add(entity.getUUID());
         try {
             for (var entry : new net.minecraft.world.item.Item[] {AMRegistry.AVARICE_PEARL.get(), AMRegistry.MISERS_PEARL.get()}) {
-                check("projectile dispenser registered for " + entry, DispenserBlock.DISPENSER_REGISTRY.get(entry) instanceof ProjectileDispenseBehavior);
+                boolean registered = DispenserBlock.DISPENSER_REGISTRY.get(entry) instanceof ProjectileDispenseBehavior;
+                boolean wanted = com.automagy.AMConfig.on(com.automagy.AMConfig.PEARL_DISPENSERS);
+                check("projectile dispenser " + (wanted ? "registered" : "left off by the pearlDispensers switch") + " for " + entry, registered == wanted);
                 ItemStack input = new ItemStack(entry, 3);
                 input.set(DataComponents.CUSTOM_NAME, Component.literal("Pearl check"));
                 var projectile = ((ProjectileItem) entry).asProjectile(level, origin, input, Direction.EAST);

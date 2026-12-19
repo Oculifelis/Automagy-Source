@@ -237,7 +237,15 @@ public final class NegativeCoordsTest {
         if (level.getBlockEntity(chestPos()) instanceof Container chest) {
             chest.setItem(0, new ItemStack(Items.DIAMOND, diamonds));
         }
-        taskmaster.enqueue(at, GreaterRequisitionTomeBlockEntity.res(Items.DIAMOND), 1);
+        BlockPos deliveryTome = at.north(3);
+        if (!(level.getBlockEntity(deliveryTome) instanceof RequisitionTomeBlockEntity)) {
+            set(deliveryTome, AMRegistry.REQUISITION_TOME.get());
+        }
+        if (level.getBlockEntity(deliveryTome) instanceof RequisitionTomeBlockEntity tome) {
+            taskmaster.enqueue(tome, GreaterRequisitionTomeBlockEntity.res(Items.DIAMOND), 1, null);
+        } else {
+            report("delivery tome is present", false);
+        }
         set(shelfPos(), shelf ? Blocks.BOOKSHELF : Blocks.AIR);
     }
 

@@ -48,7 +48,9 @@ public class SirenLureBlockEntity extends BlockEntity {
         super.onLoad();
         if (level != null && !level.isClientSide()) {
             LOADED.computeIfAbsent(level, l -> Collections.newSetFromMap(new WeakHashMap<>())).add(this);
-            survey();
+            if (active) {
+                survey();
+            }
         }
     }
 
@@ -91,6 +93,9 @@ public class SirenLureBlockEntity extends BlockEntity {
 
     boolean toggle() {
         active = !active;
+        if (active) {
+            survey(); // a silent lure does not look around
+        }
         setChanged();
         return active;
     }
@@ -110,7 +115,7 @@ public class SirenLureBlockEntity extends BlockEntity {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SirenLureBlockEntity be) {
-        if (level.getGameTime() % 40 == Math.floorMod(pos.asLong(), 40)) {
+        if (be.active && level.getGameTime() % 40 == Math.floorMod(pos.asLong(), 40)) {
             be.survey();
         }
     }

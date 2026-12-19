@@ -72,7 +72,7 @@ public final class CraftRecipes {
                 continue;
             }
             out.computeIfAbsent(product.getItem(), k -> new ArrayList<>())
-                    .add(new CraftPlanner.Recipe<>(slots, product.getItem(), product.getCount()));
+                    .add(new CraftPlanner.Recipe<>(slots, product.getItem(), product.getCount(), h.id().toString()));
         }
         return out;
     }
@@ -80,7 +80,7 @@ public final class CraftRecipes {
     private static List<Item> items(Ingredient ing) {
         List<Item> out = new ArrayList<>();
         for (ItemStack s : ing.getItems()) {
-            if (!s.isEmpty() && !out.contains(s.getItem())) {
+            if (!s.isEmpty() && !out.contains(s.getItem()) && ing.test(new ItemStack(s.getItem()))) {
                 out.add(s.getItem());
             }
         }

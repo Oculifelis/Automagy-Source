@@ -9,8 +9,13 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -32,18 +37,21 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
             ItemResource.CODEC.fieldOf("item").forGetter(Order::item),
             Codec.INT.fieldOf("count").forGetter(Order::count),
             Codec.INT.optionalFieldOf("tries", 0).forGetter(Order::tries),
-            BlockPos.CODEC.optionalFieldOf("dest").forGetter(Order::dest)).apply(i, Order::new));
+            BlockPos.CODEC.optionalFieldOf("dest").forGetter(Order::dest),
+            UUIDUtil.CODEC.optionalFieldOf("tome_id").forGetter(Order::tomeId)).apply(i, Order::new));
 
     private final Deque<Order> queue = new ArrayDeque<>();
     private @Nullable Order active;
     private @Nullable ProvisionRequest request;
     private boolean activeEarmarked;
+    /** The core that holds the earmark. A core forgets its earmarks when its chunk unloads. */
+    private @Nullable InventariumCoreBlockEntity earmarkedAt;
 
     public GolemTaskmasterBlockEntity(BlockPos pos, BlockState state) {
         super(AMRegistry.GOLEM_TASKMASTER_BE.get(), pos, state);
     }
 
-    record Order(BlockPos tome, ItemResource item, int count, int tries, java.util.Optional<BlockPos> dest) {
+    record Order(BlockPos tome, ItemResource item, int count, int tries, Optional<BlockPos> dest, Optional<UUID> tomeId) {
     }
 
     @Override
@@ -51,14 +59,10 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
         return InventariumCoreBlockEntity.Kind.TASKMASTER;
     }
 
-    void enqueue(BlockPos tome, ItemResource item, int count) {
-        queue.add(new Order(tome.immutable(), item, count, 0, java.util.Optional.empty()));
-        setChanged();
-    }
-
-    /** An order delivered on top of {@code dest} instead of the drop-off. */
-    void enqueue(BlockPos tome, ItemResource item, int count, BlockPos dest) {
-        queue.add(new Order(tome.immutable(), item, count, 0, java.util.Optional.of(dest.immutable())));
+    /** A null destination uses the ordinary Tome's local or mirrored drop-off. */
+    void enqueue(RequisitionTomeBlockEntity tome, ItemResource item, int count, @Nullable BlockPos dest) {
+        queue.add(new Order(tome.getBlockPos(), item, count, 0, Optional.ofNullable(dest).map(BlockPos::immutable),
+                Optional.of(tome.deliveryId())));
         setChanged();
     }
 
@@ -68,8 +72,33 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
     }
 
     private void settle(Order order) {
-        if (level != null && level.isLoaded(order.tome()) && level.getBlockEntity(order.tome()) instanceof RequisitionTomeBlockEntity tome) {
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+        if (!level.isLoaded(order.tome())) {
+            TomeSettlements.of(server).defer(new TomeSettlements.Receipt(order.tome(), order.tomeId(), order.item(), order.count()));
+        } else if (level.getBlockEntity(order.tome()) instanceof RequisitionTomeBlockEntity tome
+                && matches(order, tome)) {
             tome.settled(order.item(), order.count());
+        }
+    }
+
+    private static boolean matches(Order order, RequisitionTomeBlockEntity tome) {
+        return tome.matchesDelivery(order.tomeId());
+    }
+
+    void countQueuedFor(RequisitionTomeBlockEntity tome, Map<ItemResource, Integer> totals) {
+        for (Order order : queue) {
+            countFor(order, tome, totals);
+        }
+        if (active != null) {
+            countFor(active, tome, totals);
+        }
+    }
+
+    private static void countFor(Order order, RequisitionTomeBlockEntity tome, Map<ItemResource, Integer> totals) {
+        if (order.tome().equals(tome.getBlockPos()) && matches(order, tome)) {
+            totals.merge(order.item(), order.count(), Integer::sum);
         }
     }
 
@@ -77,6 +106,10 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
     public void preRemoveSideEffects(BlockPos pos, BlockState state) {
         InventariumCoreBlockEntity core = core();
         if (active != null) {
+            if (request != null && !request.isSpent()) {
+                request.markSpent();
+                GolemHelper.getProvisionRequests(level).remove(request);
+            }
             if (activeEarmarked && core != null) {
                 core.unearmark(active.tome(), active.item(), active.count());
             }
@@ -91,7 +124,17 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
         super.preRemoveSideEffects(pos, state);
     }
 
-    private void tick(InventariumCoreBlockEntity core) {
+    /** Tells a core that was loaded again about the delivery still on its way to its dispersing mirror. */
+    void restoreEarmark(InventariumCoreBlockEntity core) {
+        if (activeEarmarked && earmarkedAt != core && active != null && request != null && !request.isSpent()
+                && core.getBlockPos().equals(corePos)) {
+            core.earmark(active.tome(), active.item(), active.count());
+            earmarkedAt = core;
+        }
+    }
+
+    void tick(InventariumCoreBlockEntity core) {
+        restoreEarmark(core);
         if (active != null && request != null) {
             if (request.isSpent()) {
                 settle(active);
@@ -101,7 +144,7 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
                     core.unearmark(active.tome(), active.item(), active.count());
                 }
                 if (active.tries() < 1) {
-                    queue.addFirst(new Order(active.tome(), active.item(), active.count(), active.tries() + 1, active.dest()));
+                    queue.addFirst(new Order(active.tome(), active.item(), active.count(), active.tries() + 1, active.dest(), active.tomeId()));
                 } else {
                     settle(active);
                 }
@@ -113,7 +156,22 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
             activeEarmarked = false;
             setChanged();
         }
-        Order next = queue.poll();
+        Order next = null;
+        RequisitionTomeBlockEntity source = null;
+        for (var it = queue.iterator(); it.hasNext();) {
+            Order candidate = it.next();
+            if (!level.isLoaded(candidate.tome())) {
+                continue;
+            }
+            it.remove();
+            setChanged();
+            if (level.getBlockEntity(candidate.tome()) instanceof RequisitionTomeBlockEntity tome
+                    && matches(candidate, tome)) {
+                next = candidate;
+                source = tome;
+                break;
+            }
+        }
         if (next == null) {
             return;
         }
@@ -125,16 +183,20 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
         if (next.dest().isPresent()) {
             target = next.dest().get();
             side = Direction.UP;
-        } else if (disperser != null && level.isLoaded(next.tome())
-                && level.getBlockEntity(next.tome()) instanceof RequisitionTomeBlockEntity tome && tome.outputMirror() != null) {
+        } else if (disperser != null && source.outputMirror() != null) {
             target = disperser;
             side = Direction.UP;
             viaDisperser = true;
         }
         ItemStack stack = next.item().toStack(next.count());
-        GolemHelper.requestProvisioning(level, target, side, stack);
+        List<ProvisionRequest> pending = GolemHelper.getProvisionRequests(level);
+        int batch;
+        do {
+            batch = level.getRandom().nextInt();
+        } while (batch == 0 || find(pending, batch) != null);
+        GolemHelper.requestProvisioning(level, target, side, stack, batch);
         active = next;
-        request = find(target, stack);
+        request = find(pending, batch);
         if (request == null) {
             // Thaumaturge took no request (nobody can provide it): give up on this part of the order
             settle(next);
@@ -143,16 +205,15 @@ public class GolemTaskmasterBlockEntity extends ArchiveNodeBlockEntity {
         } else if (viaDisperser) {
             core.earmark(next.tome(), next.item(), next.count());
             activeEarmarked = true;
+            earmarkedAt = core;
         }
         setChanged();
     }
 
-    private @Nullable ProvisionRequest find(BlockPos target, ItemStack stack) {
-        List<ProvisionRequest> all = new ArrayList<>(GolemHelper.getProvisionRequests(level));
-        for (int i = all.size() - 1; i >= 0; i--) {
-            ProvisionRequest r = all.get(i);
-            if (target.equals(r.getPos()) && !r.isSpent() && ItemStack.isSameItemSameComponents(r.getStack(), stack)) {
-                return r;
+    private static @Nullable ProvisionRequest find(List<ProvisionRequest> pending, int batch) {
+        for (ProvisionRequest order : pending) {
+            if (order.batch() == batch) {
+                return order;
             }
         }
         return null;

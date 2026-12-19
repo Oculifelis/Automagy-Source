@@ -31,7 +31,19 @@
       "recipes": [
         "automagia:arcane/thaumostatic_pylon",
         "automagia:arcane/thaumostatic_controller"
-      ]
+      ],
+      "construct": {
+        "x_size": 1,
+        "y_size": 5,
+        "z_size": 1,
+        "cells": [
+          "thaumaturge:metal_thaumium",
+          "automagia:thaumostatic_pylon",
+          "automagia:thaumostatic_controller",
+          "automagia:thaumostatic_pylon",
+          "minecraft:chiseled_quartz_block"
+        ]
+      }
     }
   ],
   "note_aspects": [

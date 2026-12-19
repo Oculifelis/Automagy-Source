@@ -36,6 +36,10 @@ public record TomeOrderCost(float vis) {
 
     /** Takes the cost from the aura here; false, taking nothing, when the aura holds less. */
     boolean pay(Level level, BlockPos pos) {
+        return pay(level, pos, vis);
+    }
+
+    static boolean pay(Level level, BlockPos pos, float vis) {
         if (vis <= 0) {
             return true;
         }

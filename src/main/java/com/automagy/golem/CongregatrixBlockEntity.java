@@ -97,7 +97,7 @@ public class CongregatrixBlockEntity extends BlockEntity implements com.automagy
     public boolean powered(Level level) {
         BlockState state = getBlockState();
         BlockPos upper = worldPosition.relative(state.getValue(CongregatrixBlock.FACING));
-        return level.hasNeighborSignal(worldPosition) || level.hasNeighborSignal(upper);
+        return level.hasNeighborSignal(worldPosition) || (level.isLoaded(upper) && level.hasNeighborSignal(upper));
     }
 
     public void call(ServerLevel level) {

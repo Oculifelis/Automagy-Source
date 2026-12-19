@@ -53,6 +53,11 @@ public class MendingFontBlockEntity extends BlockEntity {
         return tank.getFluid();
     }
 
+    private static int capacity(Concentrate.@Nullable Font font, int mbPerPoint) {
+        return font == null || mbPerPoint <= 0 ? 0
+                : (int) Math.min(Integer.MAX_VALUE, (long) font.capacity() * mbPerPoint);
+    }
+
     private Concentrate.@Nullable Font font() {
         return Concentrate.font(getBlockState());
     }
@@ -62,7 +67,7 @@ public class MendingFontBlockEntity extends BlockEntity {
         FluidStack now = fluid();
         int mb = Concentrate.mbPerPoint(now.getFluid());
         return f == null || mb <= 0 || now.isEmpty() ? 0
-                : Math.clamp((int) (15L * now.getAmount() / ((long) f.capacity() * mb)), 1, 15);
+                : Math.clamp((int) (15L * now.getAmount() / capacity(f, mb)), 1, 15);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, MendingFontBlockEntity font) {
@@ -101,7 +106,7 @@ public class MendingFontBlockEntity extends BlockEntity {
         if (f == null || level == null || mb <= 0) {
             return false;
         }
-        double mbPerDurability = f.pointsPerDurability() * mb;
+        double mbPerDurability = (double) f.pointsPerDurability() * mb;
         for (Direction d : Direction.values()) {
             if (!(level.getBlockEntity(worldPosition.relative(d)) instanceof Container container)) {
                 continue;
@@ -134,7 +139,7 @@ public class MendingFontBlockEntity extends BlockEntity {
         if (f == null || level == null || mb <= 0 || f.golemRankXp() <= 0) {
             return 0;
         }
-        int cost = f.golemPoints() * mb;
+        long cost = (long) f.golemPoints() * mb;
         int fed = 0;
         for (EntityThaumaturgeGolem g : level.getEntitiesOfClass(EntityThaumaturgeGolem.class,
                 new AABB(worldPosition).inflate(f.golemReach()))) {
@@ -144,7 +149,7 @@ public class MendingFontBlockEntity extends BlockEntity {
             if (fluid().getAmount() < cost) {
                 break;
             }
-            tank.spend(cost);
+            tank.spend((int) cost);
             g.addRankXp(f.golemRankXp());
             fed++;
         }
@@ -160,7 +165,7 @@ public class MendingFontBlockEntity extends BlockEntity {
         public int getCapacity() {
             Concentrate.Font f = font();
             int mb = Concentrate.mbPerPoint(fluid.isEmpty() ? AMRegistry.CONCENTRATE.get() : fluid.getFluid());
-            return f == null || mb <= 0 ? 0 : f.capacity() * mb;
+            return capacity(f, mb);
         }
 
         @Override
@@ -175,7 +180,7 @@ public class MendingFontBlockEntity extends BlockEntity {
             }
             Concentrate.Font f = font();
             int mb = Concentrate.mbPerPoint(resource.getFluid());
-            this.capacity = f == null || mb <= 0 ? 0 : f.capacity() * mb;
+            this.capacity = capacity(f, mb);
             return super.fill(resource, action);
         }
 
@@ -223,7 +228,7 @@ public class MendingFontBlockEntity extends BlockEntity {
         Concentrate.Font f = font();
         FluidStack now = fluid();
         int mb = Concentrate.mbPerPoint(now.isEmpty() ? AMRegistry.CONCENTRATE.get() : now.getFluid());
-        return f == null || mb <= 0 ? 0 : f.capacity() * mb;
+        return capacity(f, mb);
     }
 
     /** Client only: the fill the server last sent, 0 to 1. */

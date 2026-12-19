@@ -32,15 +32,20 @@ public final class Automagy {
     public static final String MODID = "automagia";
     public static final Logger LOG = LogUtils.getLogger();
 
-    public Automagy(IEventBus modBus) {
+    public Automagy(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, AMConfig.SPEC);
         AMRegistry.register(modBus);
         SelfTest.register();
         LegacyIds.register();
         modBus.addListener(Automagy::capabilities);
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
-            net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(AMRegistry.AVARICE_PEARL.get());
-            net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(AMRegistry.MISERS_PEARL.get());
-            com.automagy.compat.SlimyJoin.registerCutSides();
+            if (AMConfig.on(AMConfig.PEARL_DISPENSERS)) {
+                net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(AMRegistry.AVARICE_PEARL.get());
+                net.minecraft.world.level.block.DispenserBlock.registerProjectileBehavior(AMRegistry.MISERS_PEARL.get());
+            }
+            if (AMConfig.on(AMConfig.SLIMY_CIRCUITS)) {
+                com.automagy.compat.SlimyJoin.registerCutSides();
+            }
         }));
         modBus.addListener(com.automagy.compat.SortCompat::enqueue);
         modBus.addListener(Glyph::register);
@@ -48,6 +53,7 @@ public final class Automagy {
         modBus.addListener(WorkbenchUpgrade::register);
         modBus.addListener(ArchiveCapacity::register);
         modBus.addListener(com.automagy.archive.TomeOrderCost::register);
+        modBus.addListener(com.automagy.archive.ScribeReadCost::register);
         modBus.addListener(EnderDisjunction::register);
         modBus.addListener(CraftingKeyPayload::register);
         modBus.addListener(NetherRune::register);
@@ -63,8 +69,11 @@ public final class Automagy {
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onImpact);
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(ExperienceEvents::onEntityInteract);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) ->
-                com.automagy.block.MercurialRedcrystalBlock.clearBound());
+        NeoForge.EVENT_BUS.addListener(HungryHandMirrorItem::forgetPlayer);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            com.automagy.block.MercurialRedcrystalBlock.clearBound();
+            HungryHandMirrorItem.clearWarnings();
+        });
     }
 
     private static void capabilities(RegisterCapabilitiesEvent event) {

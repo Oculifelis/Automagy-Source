@@ -94,9 +94,9 @@ public final class GreaterTomeTest {
 
     /** A slot several items fit takes one that can be had, whichever comes first. */
     private static void alternatives() {
-        report("tome makes the fitting part it has the goods for", makes("ladder", Map.of("plank", 4)));
-        report("a stray fitting part does not keep the tome from making the rest", makes("ladder", Map.of("plank", 4, "other stick", 1)));
-        report("tome makes the fitting part through two steps", makes("sign", Map.of("log", 1)));
+        report("tome makes the fitting part it has the goods for", makes("ladder", Map.of("plank", 4), false));
+        report("a stray fitting part does not keep the tome from making the rest", makes("ladder", Map.of("plank", 4, "other stick", 1), true));
+        report("tome makes the fitting part through two steps", makes("sign", Map.of("log", 1), false));
         for (String item : List.of("peg", "rack")) {
             CraftPlanner.Plan<String> p = PLANNER.plan(List.of(new CraftPlanner.Want<>(5, item, 1)), Map.of("plank", 1), Map.of());
             report("tome finds the one recipe of many it has the goods for (" + item + ", missing " + p.missing() + ")",
@@ -104,9 +104,10 @@ public final class GreaterTomeTest {
         }
     }
 
-    private static boolean makes(String item, Map<String, Integer> archive) {
+    /** A stray part may fill a slot (mixed allocation); without one it must never be fetched. */
+    private static boolean makes(String item, Map<String, Integer> archive, boolean strayAllowed) {
         CraftPlanner.Plan<String> p = PLANNER.plan(List.of(new CraftPlanner.Want<>(4, item, 1)), Map.of(), archive);
-        return index(p.steps(), item) > 0 && index(p.steps(), "stick") >= 0 && p.missing().isEmpty() && !p.fetch().containsKey("other stick");
+        return index(p.steps(), item) > 0 && index(p.steps(), "stick") >= 0 && p.missing().isEmpty() && (strayAllowed || !p.fetch().containsKey("other stick"));
     }
 
     private static void missing() {
@@ -144,13 +145,36 @@ public final class GreaterTomeTest {
             }
             be.toggleStock(GreaterRequisitionTomeBlockEntity.res(Items.BREAD), 32);
             be.toggleStock(GreaterRequisitionTomeBlockEntity.res(Items.ARROW), 16);
-            be.stockTarget(0, 5);
+            for (int i = 0; i < 5; i++) {
+                be.apply(new TomeLineAction(be.stock().getFirst().id(), 1));
+            }
             be.toggleStock(GreaterRequisitionTomeBlockEntity.res(Items.ARROW), 1);
+            int oldId = be.stock().getFirst().id();
+            var cancel = new TomeLineAction(oldId, TomeLineAction.CANCEL_STOCK);
+            be.apply(cancel);
+            be.toggleStock(GreaterRequisitionTomeBlockEntity.res(Items.BREAD), 37);
+            be.apply(cancel);
+            report("a stale stock button leaves the replacement line alone",
+                    be.stock().size() == 1 && be.stock().getFirst().id() != oldId);
+            var plain = GreaterRequisitionTomeBlockEntity.res(Items.BREAD);
+            var renamed = new net.minecraft.world.item.ItemStack(Items.BREAD);
+            renamed.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    net.minecraft.network.chat.Component.literal("Named bread"));
+            var custom = com.automagy.port.ItemResource.of(renamed);
+            be.toggleStock(custom, 2);
+            report("a named item cannot create a stock line", be.stock().size() == 1);
+            be.onOrder().put(plain, 8);
+            var settlements = TomeSettlements.of(level);
+            settlements.defer(new TomeSettlements.Receipt(at, Optional.of(be.deliveryId()), plain, 3));
+            settlements.defer(new TomeSettlements.Receipt(at, Optional.of(java.util.UUID.randomUUID()), plain, 1));
+            report("deferred delivery applied once and ignored for a replaced tome",
+                    be.onOrder().getOrDefault(plain, 0) == 5 && be.onOrder().getOrDefault(plain, 0) == 5);
+            int savedStockId = be.stock().getFirst().id();
             CompoundTag tag = be.saveWithId(level.registryAccess());
             BlockEntity copy = BlockEntity.loadStatic(at, be.getBlockState(), tag, level.registryAccess());
             List<GreaterRequisitionTomeBlockEntity.Stock> got = copy instanceof GreaterRequisitionTomeBlockEntity g ? g.stock() : List.of();
             report("greater requisition tome keeps its stock lines when saved (" + got + ")",
-                    got.size() == 1 && got.get(0).item().getItem() == Items.BREAD && got.get(0).target() == 37);
+                    got.size() == 1 && got.get(0).item().getItem() == Items.BREAD && got.get(0).target() == 37 && got.get(0).id() == savedStockId);
         } finally {
             level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }

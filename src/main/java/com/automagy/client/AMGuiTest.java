@@ -74,7 +74,9 @@ final class AMGuiTest {
     }
 
     private static final List<Step> STEPS = new ArrayList<>();
-    private static int next, waited, passed, failed, minds;
+    /** How long a step waits for a server that does not tick before it runs anyway. */
+    private static final int STALLED = 600;
+    private static int next, waited, since = -1, passed, failed, minds;
 
     private AMGuiTest() {
     }
@@ -88,10 +90,16 @@ final class AMGuiTest {
             return true;
         }
         Step s = STEPS.get(next);
-        if (waited++ < s.delay) {
+        // the server handles the player's packets on its ticks, and may be far behind the client's: both wait out the delay
+        int ticks = mc.getSingleplayerServer().getTickCount();
+        if (since < 0) {
+            since = ticks;
+        }
+        if (waited++ < s.delay || ticks - since < s.delay && waited < STALLED) {
             return false;
         }
         waited = 0;
+        since = ticks;
         next++;
         try {
             s.run.run();

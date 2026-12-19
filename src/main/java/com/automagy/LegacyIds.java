@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** Worlds from before the mod id became "automagia": registry entries are aliased in AMRegistry; this moves the
@@ -33,6 +34,7 @@ public final class LegacyIds {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(LegacyIds::onLogin);
+        NeoForge.EVENT_BUS.addListener(LegacyIds::onContainerClose);
     }
 
     /** The id under the current namespace, or null when it isn't an old one. */
@@ -50,6 +52,13 @@ public final class LegacyIds {
             } catch (RuntimeException e) {
                 Automagy.LOG.warn("Could not move old ids for {}", player.getName().getString(), e);
             }
+        }
+    }
+
+    /** A focus that sat in a chest is moved over once the player has taken it out. */
+    private static void onContainerClose(PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            migrateCarried(player);
         }
     }
 
@@ -100,8 +109,13 @@ public final class LegacyIds {
     }
 
     private static void migrateFoci(ServerPlayer player) {
-        migrateContainer(player.getInventory());
+        migrateCarried(player);
         migrateContainer(player.getEnderChestInventory());
+    }
+
+    /** Moves the old spell ids on every focus in the player's inventory. */
+    public static void migrateCarried(ServerPlayer player) {
+        migrateContainer(player.getInventory());
     }
 
     private static void migrateContainer(Container container) {

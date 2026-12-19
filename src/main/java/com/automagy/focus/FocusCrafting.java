@@ -1,8 +1,10 @@
 package com.automagy.focus;
 
 import com.automagy.Automagy;
+import com.automagy.LegacyIds;
 import com.leclowndu93150.thaumaturge.api.casters.ICaster;
 import com.leclowndu93150.thaumaturge.api.recipe.ResearchGate;
+import com.leclowndu93150.thaumaturge.api.spell.Spell;
 import com.leclowndu93150.thaumaturge.api.spell.SpellNode;
 import com.leclowndu93150.thaumaturge.api.spell.Spells;
 import com.leclowndu93150.thaumaturge.api.spell.part.SpellPart;
@@ -57,6 +59,10 @@ public final class FocusCrafting {
     /** The crafting key: the first hotbar caster holding a crafting focus opens it; failing that, a transposing focus
      *  anywhere in the inventory or a focus pouch is put on the first hotbar caster and opened. */
     public static void openFromKey(ServerPlayer player) {
+        if (effect(player) == null) {
+            return;
+        }
+        LegacyIds.migrateCarried(player);
         Inventory inv = player.getInventory();
         int firstCaster = -1;
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
@@ -92,6 +98,7 @@ public final class FocusCrafting {
         int casterSlot = firstCaster;
         CuriosApi.getCuriosInventory(player).ifPresent(curios -> {
             for (var found : curios.findCurios(s -> s.getItem() instanceof FocusPouchItem)) {
+                LegacyIds.migrateStack(found.stack());
                 if (fromPouch(player, found.stack(), casterSlot)) {
                     return;
                 }
@@ -122,22 +129,31 @@ public final class FocusCrafting {
 
     private static boolean tryOpen(ServerPlayer player, int casterSlot, ItemStack focus) {
         SpellNode node = node(focus);
-        if (node == null) {
+        CraftingGridEffect effect = effect(player);
+        if (node == null || effect == null) {
             return false;
         }
-        CraftingGridEffect effect = Spells.part(player.registryAccess(), PART)
-                .map(p -> p.behavior() instanceof CraftingGridEffect e ? e : null)
-                .orElse(new CraftingGridEffect(2f, 1f));
         open(player, casterSlot, effect, Upgrades.of(player, k -> node.settings().getOrDefault(k, 0)));
         return true;
     }
 
-    /** The crafting node in a focus's spell, if it has one. */
+    /** What the crafting part does now; null when a datapack took it out or made it do something else. */
+    private static @Nullable CraftingGridEffect effect(Player player) {
+        return Spells.part(player.registryAccess(), PART)
+                .map(p -> p.behavior() instanceof CraftingGridEffect e ? e : null)
+                .orElse(null);
+    }
+
+    /** The crafting node in a focus's spell, if it has one. Other items and blank foci have no spell. */
     static @Nullable SpellNode node(ItemStack focus) {
         if (focus.isEmpty()) {
             return null;
         }
-        for (SpellNode n : Spells.spellOf(focus).nodes()) {
+        Spell spell = Spells.spellOf(focus);
+        if (spell == null || spell.isEmpty()) {
+            return null;
+        }
+        for (SpellNode n : spell.nodes()) {
             if (n.part().equals(PART)) {
                 return n;
             }

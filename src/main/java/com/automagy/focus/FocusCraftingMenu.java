@@ -153,7 +153,9 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
             grid.setItem(WAND, trial);
             return ArcaneCraftingTransaction.preview(context(sp), sp, grid.asArcaneCraftInput()).successful();
         }
-        ICaster c = (ICaster) caster().getItem();
+        if (!(caster().getItem() instanceof ICaster c)) {
+            return false;
+        }
         float mod = c.getConsumptionModifier(caster(), sp, true);
         float total = (mod > 0 ? cost.auraVis() / mod : 0) + craftVis;
         return c.consumeVis(caster(), sp, total, true, true);
@@ -278,6 +280,12 @@ public class FocusCraftingMenu extends AbstractContainerMenu {
                 }
             }
         }
+    }
+
+    /** A double click gathers matching items, but never the result, which has to be paid for. */
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack carried, Slot slot) {
+        return slot.container != result && super.canTakeItemForPickAll(carried, slot);
     }
 
     @Override

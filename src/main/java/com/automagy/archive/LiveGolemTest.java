@@ -115,7 +115,7 @@ public final class LiveGolemTest {
                 () -> count(chest(), Items.BREAD) == TARGET && all(Items.BREAD) == TARGET && all(Items.WHEAT) == 0
                         && tome().missing().isEmpty());
         step("golems fetch for a cake", 3600, () -> {
-            tome().removeStock(0);
+            tome().apply(new TomeLineAction(tome().stock().getFirst().id(), TomeLineAction.CANCEL_STOCK));
             chest().clearContent();
             bench().addUpgrade(Direction.NORTH, upgrade("ordo"));
             ingredients();

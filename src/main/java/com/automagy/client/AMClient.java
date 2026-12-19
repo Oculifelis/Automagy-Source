@@ -147,7 +147,7 @@ public final class AMClient {
 
         DeviceChestRenderer(BlockEntityRendererProvider.Context context, String name) {
             super(context);
-            sprite = new Material(Sheets.CHEST_SHEET, Automagy.id("entity/chest/" + name));
+            sprite = new Material(Sheets.CHEST_SHEET, Automagy.id("entity/chest/device/" + name));
         }
 
         @Override

@@ -24,12 +24,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Self tests for the Golem's Workbench putting a tome's products into the blocks touching it: an Inventarium, tome,
  * workbench and scribe are set up for each, and everything is called directly, so nothing needs to tick.
  */
-final class WorkbenchOutputTest {
+public final class WorkbenchOutputTest {
     private static final BlockPos CORE = new BlockPos(24, 250, 8);
     private static final BlockPos BENCH = new BlockPos(20, 250, 3);
     private static final BlockPos BELOW = BENCH.below();
@@ -53,9 +55,57 @@ final class WorkbenchOutputTest {
         void run(WorkbenchOutputTest t);
     }
 
+    private static boolean done = true;
+
+    /** True once every case has logged, or straight away when the self tests are off. */
+    public static boolean done() {
+        return done;
+    }
+
+    /**
+     * The cases throw items and count them, so they wait for the bench's chunk to have its entities loaded: right after
+     * the server starts a busy machine may still be loading them, and items added there are not found.
+     */
     static void run(ServerLevel level) {
         planner();
         sentItems();
+        BlockPos at = new WorkbenchOutputTest(level).BENCH;
+        if (level.isPositionEntityTicking(at)) {
+            cases(level);
+            return;
+        }
+        Automagy.LOG.info("SELFTEST INFO workbench output waits for the bench's chunk entities to load");
+        done = false;
+        force(level, at, true);
+        int[] age = {0};
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (done || e.getServer() != level.getServer()) {
+                return;
+            }
+            if (level.isPositionEntityTicking(at)) {
+                done = true;
+                try {
+                    cases(level);
+                } finally {
+                    force(level, at, false);
+                }
+            } else if (++age[0] > 600) {
+                done = true;
+                report("workbench output: the bench's chunk entities load (" + age[0] + " ticks)", false);
+                force(level, at, false);
+            }
+        });
+    }
+
+    private static void force(ServerLevel level, BlockPos at, boolean on) {
+        for (int x = (at.getX() >> 4) - 1; x <= (at.getX() >> 4) + 1; x++) {
+            for (int z = (at.getZ() >> 4) - 1; z <= (at.getZ() >> 4) + 1; z++) {
+                level.setChunkForced(x, z, on);
+            }
+        }
+    }
+
+    private static void cases(ServerLevel level) {
         test(level, "order to a chest", WorkbenchOutputTest::chest);
         test(level, "parts", WorkbenchOutputTest::parts);
         test(level, "part and product", WorkbenchOutputTest::partAndProduct);
